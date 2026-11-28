@@ -1,4 +1,4 @@
-import { Children, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Children, useEffect, useMemo, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   Box, Divider, Flex, HStack, Image, Input, Menu, MenuButton, MenuItem, MenuList,
   Portal, Spinner, Text, Tooltip, VStack,
@@ -416,7 +416,7 @@ export function ViewerShell({ stage, panel, height, theater = false, onTheaterCh
   const hasPanel = !theater && Children.toArray(panel).length > 0;
   return (
     <Box {...(theater
-      ? { position: 'fixed' as const, inset: 0, zIndex: 1400, bg: 'black', p: 2, display: 'flex', flexDirection: 'column' as const }
+      ? { position: 'fixed' as const, inset: 0, zIndex: 'var(--hub-z-theater)', bg: 'black', p: 2, display: 'flex', flexDirection: 'column' as const }
       : {})}>
       <Flex direction={{ base: 'column', lg: 'row' }} align="stretch" gap={2} h={theater ? '100%' : undefined}>
         <Box flex={{ base: '0 0 auto', lg: '1' }} minW={0} h={theater ? '100%' : height}
@@ -438,6 +438,32 @@ export function ViewerShell({ stage, panel, height, theater = false, onTheaterCh
           </VStack>
         )}
       </Flex>
+    </Box>
+  );
+}
+
+export type CanvasStageProps = Omit<ComponentProps<typeof Box>, 'children'> & {
+  hostRef: Ref<HTMLDivElement>;
+  ready: boolean;
+  error?: string | null;
+  // Overlays drawn above the canvas, positioned against the stage.
+  children?: ReactNode;
+};
+
+// The box a Pixi canvas mounts into, with a spinner until ready and the error in its place.
+export function CanvasStage({ hostRef, ready, error, children, ...box }: CanvasStageProps) {
+  return (
+    <Box position="relative" overflow="hidden" minW={0} {...box}>
+      <Box ref={hostRef} position="absolute" inset={0} className="hub-canvas-host" />
+      {!ready && !error && (
+        <Flex position="absolute" inset={0} align="center" justify="center"><Spinner color="gray.400" /></Flex>
+      )}
+      {error && (
+        <Flex position="absolute" inset={0} align="center" justify="center" p={4}>
+          <Text fontSize="sm" color="red.300" textAlign="center">{error}</Text>
+        </Flex>
+      )}
+      {children}
     </Box>
   );
 }

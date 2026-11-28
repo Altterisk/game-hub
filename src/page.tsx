@@ -287,9 +287,11 @@ export interface ListToolbarLabels {
   clearFilters: ReactNode;
 }
 
-export function ListToolbar({ search, count, actions, activeFilters = 0, onClearFilters, labels, className }: {
+export function ListToolbar({ search, count, sort, actions, activeFilters = 0, onClearFilters, labels, className }: {
   search?: ReactNode;
   count?: ReactNode;
+  // A sort select or toggle, placed after the count.
+  sort?: ReactNode;
   actions?: ReactNode;
   activeFilters?: number;
   onClearFilters?: () => void;
@@ -307,6 +309,7 @@ export function ListToolbar({ search, count, actions, activeFilters = 0, onClear
       )}
       <div className="hub-toolbar__end">
         {count !== undefined && <span className="hub-list-toolbar__count" aria-live="polite">{count}</span>}
+        {sort && <span className="hub-list-toolbar__sort">{sort}</span>}
         {actions}
       </div>
     </div>

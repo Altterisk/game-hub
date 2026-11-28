@@ -25,6 +25,12 @@
   --hub-max-width: 90rem;
   --hub-gutter: 24px;
   --hub-accent: #a5b4fc;
+  --hub-z-sticky: 1000;
+  --hub-z-dropdown: 1050;
+  --hub-z-skip: 1100;
+  --hub-z-overlay: 1300;
+  --hub-z-theater: 1400;
+  --hub-z-popover: 1500;
 }
 
 [data-game="aigis"] { --hub-accent: #7aa2f7; }
@@ -45,7 +51,7 @@
 .hub-bar {
   position: sticky;
   top: 0;
-  z-index: 1000;
+  z-index: var(--hub-z-sticky);
   background: rgba(11, 15, 23, 0.84);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -224,7 +230,7 @@
 }
 .hub-bar__menu-button:hover { color: var(--hub-text); background: rgba(255, 255, 255, 0.06); }
 
-.hub-drawer { position: fixed; inset: 0; z-index: 1300; font-family: var(--hub-font); color: var(--hub-text); }
+.hub-drawer { position: fixed; inset: 0; z-index: var(--hub-z-overlay); font-family: var(--hub-font); color: var(--hub-text); }
 .hub-drawer__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
 .hub-drawer__panel {
   position: absolute;
@@ -352,7 +358,7 @@
   position: absolute;
   left: 8px;
   top: -48px;
-  z-index: 1100;
+  z-index: var(--hub-z-skip);
   padding: 8px 14px;
   border-radius: var(--hub-radius-sm);
   background: var(--hub-accent);
@@ -364,7 +370,7 @@
 
 .hub-navmenu__button { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; background: transparent; border: 0; cursor: pointer; font-family: inherit; }
 .hub-navmenu__panel {
-  z-index: 1050;
+  z-index: var(--hub-z-dropdown);
   min-width: 190px;
   padding: 4px;
   border: 1px solid var(--hub-border);
@@ -389,7 +395,7 @@
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 1000;
+  z-index: var(--hub-z-sticky);
   width: 40px;
   height: 40px;
   display: grid;

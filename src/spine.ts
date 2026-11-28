@@ -57,6 +57,131 @@ export async function readSkeletonFile(opts: SkeletonDataOptions, files: Archive
     : readSkeletonJson(opts, await readText(files, filename));
 }
 
+export interface SkeletonLoadOptions extends Omit<SpineAtlasOptions, 'atlasName'> {
+  atlas: string;
+  skeleton: string;
+  scale?: number;
+}
+
+const Y_UP_APPLIED = Symbol.for('altterisk.spine.yUpApplied');
+
+// Under Skeleton.yDown, updateAppliedTransform turns a noScale bone into the flipped equivalent (scaleY -1, shearY 180), which one-bone IK then rebuilds at the wrong angle.
+export function fixNoScaleYDown(spine: SpineModule): void {
+  const proto = spine?.Bone?.prototype;
+  if (!proto || proto[Y_UP_APPLIED]) return;
+  const original = proto.updateAppliedTransform;
+  const flip = (bone: any) => {
+    bone.c = -bone.c;
+    bone.d = -bone.d;
+    bone.worldY = -bone.worldY;
+  };
+  proto.updateAppliedTransform = function updateAppliedTransformYUp(this: any) {
+    const noScale = this.inherit === spine.Inherit.NoScale || this.inherit === spine.Inherit.NoScaleOrReflection;
+    if (!spine.Skeleton.yDown || !this.parent || !noScale) return original.call(this);
+    flip(this.parent);
+    flip(this);
+    spine.Skeleton.yDown = false;
+    try {
+      original.call(this);
+    } finally {
+      spine.Skeleton.yDown = true;
+      flip(this.parent);
+      flip(this);
+    }
+  };
+  proto[Y_UP_APPLIED] = true;
+}
+
+// Atlas pages, then the skeleton parsed against them; the site builds its own Spine object from the data.
+export async function loadSkeletonData({ atlas, skeleton, scale, ...rest }: SkeletonLoadOptions): Promise<any> {
+  fixNoScaleYDown(rest.spine);
+  const textureAtlas = await loadSpineAtlas({ ...rest, atlasName: atlas });
+  return readSkeletonFile({ spine: rest.spine, atlas: textureAtlas, scale }, rest.files, skeleton);
+}
+
+// The runtime keeps the previous frame's clipping slot, which crashes once an animation clears that clip.
+export function guardClippingSlot(spineObject: any): void {
+  const transform = spineObject.transformAttachments?.bind(spineObject);
+  if (transform) {
+    spineObject.transformAttachments = () => {
+      spineObject.currentClippingSlot = undefined;
+      transform();
+    };
+  }
+  const updateMask = spineObject.updateAndSetPixiMask;
+  if (typeof updateMask !== 'function') return;
+  spineObject.updateAndSetPixiMask = function guardedUpdateMask(this: any, slot: unknown, last: boolean) {
+    const attachment = this.currentClippingSlot?.slot?.attachment;
+    if (this.currentClippingSlot && (!attachment || typeof attachment !== 'object' || !('endSlot' in attachment))) {
+      this.currentClippingSlot = undefined;
+    }
+    updateMask.call(this, slot, last);
+  };
+}
+
+// Resolves when the clip completes or is interrupted.
+export function playOnce(spineObject: any, track: number, name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const entry = spineObject.state.setAnimation(track, name, false);
+    entry.listener = { complete: () => resolve(), interrupt: () => resolve() };
+  });
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+// Bounds of the drawn region and mesh attachments only; Spine's own bounds prefer bounding-box attachments.
+export function attachmentBounds(spineObject: any, spine: SpineModule): Rect {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const v: number[] = [];
+  for (const slot of spineObject.skeleton.drawOrder) {
+    const a = slot.getAttachment();
+    let n = 0;
+    if (a instanceof spine.RegionAttachment) {
+      a.computeWorldVertices(slot, v, 0, 2);
+      n = 8;
+    } else if (a instanceof spine.MeshAttachment) {
+      n = a.worldVerticesLength;
+      a.computeWorldVertices(slot, 0, n, v, 0, 2);
+    }
+    for (let i = 0; i < n; i += 2) {
+      minX = Math.min(minX, v[i]); maxX = Math.max(maxX, v[i]);
+      minY = Math.min(minY, v[i + 1]); maxY = Math.max(maxY, v[i + 1]);
+    }
+  }
+  return minX === Infinity ? { x: 0, y: 0, width: 0, height: 0 } : { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+export interface RegionRenderOptions {
+  PIXI: PixiModule;
+  app: any;
+  region: Rect;
+  scale: number;
+  width: number;
+  height: number;
+}
+
+// Stage pixels inside `region`, scaled, on a transparent canvas of exactly width x height.
+export function renderRegion({ PIXI, app, region, scale, width, height }: RegionRenderOptions): HTMLCanvasElement {
+  const rt = PIXI.RenderTexture.create({ width, height });
+  app.renderer.render({
+    container: app.stage, target: rt, clear: true, clearColor: [0, 0, 0, 0],
+    transform: new PIXI.Matrix(scale, 0, 0, scale, -region.x * scale, -region.y * scale),
+  });
+  const extracted = app.renderer.extract.canvas({ target: rt }) as HTMLCanvasElement;
+  rt.destroy(true);
+  if (extracted.width === width && extracted.height === height) return extracted;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d')!.drawImage(extracted, 0, 0, width, height);
+  return canvas;
+}
+
 export interface PixiAppOptions {
   PIXI: PixiModule;
   host: HTMLElement;

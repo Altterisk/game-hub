@@ -22,6 +22,10 @@ export {
   SiteShell, ErrorBoundary, NotFound, NavMenu, Gate, ScrollTop, routerLinks, homeLink, useDismiss, useAnchoredPosition,
   type SiteShellProps, type NavMenuItem, type GateProps, type ErrorBoundaryLabels, type Placement,
 } from './shell.js';
+export {
+  UnitTile, UnitGrid, InfoBox, ChipSearch,
+  type UnitDensity, type UnitTileProps, type InfoRow, type ChipSearchOption,
+} from './units.js';
 export { StoryLines, VoiceLineList, type StoryLineView, type VoiceLineItem, type VoiceLineLabels } from './story.js';
 export {
   SceneFrame, SceneTextBox, SceneControls, useSceneStepper, useSceneTheater, sceneTextSetting,

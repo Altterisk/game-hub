@@ -1,6 +1,6 @@
 {
   "name": "@altterisk/game-hub",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
@@ -39,6 +39,10 @@
     "./spine": {
       "types": "./dist/spine.d.ts",
       "default": "./dist/spine.js"
+    },
+    "./capture": {
+      "types": "./dist/capture/index.d.ts",
+      "default": "./dist/capture/index.js"
     },
     "./viewer": {
       "types": "./dist/viewer.d.ts",
@@ -88,8 +92,14 @@
   },
   "files": [
     "dist",
-    "styles"
+    "styles",
+    "DESIGN.md",
+    "notes",
+    "scripts/check-design.mjs"
   ],
+  "bin": {
+    "hub-design-check": "scripts/check-design.mjs"
+  },
   "sideEffects": [
     "*.css"
   ],
@@ -104,10 +114,11 @@
     "test": "vitest run"
   },
   "peerDependencies": {
+    "@chakra-ui/react": "^2.5.5",
     "brotli-dec-wasm": "^2.3.2",
+    "gifenc": "^1.0.3",
     "react": ">=18",
-    "react-dom": ">=18",
-    "@chakra-ui/react": "^2.5.5"
+    "react-dom": ">=18"
   },
   "devDependencies": {
     "@chakra-ui/react": "^2.5.5",
@@ -120,6 +131,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "brotli-dec-wasm": "^2.3.2",
     "framer-motion": "^10.11.2",
+    "gifenc": "^1.0.3",
     "jsdom": "^25.0.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -129,6 +141,9 @@
   },
   "peerDependenciesMeta": {
     "brotli-dec-wasm": {
+      "optional": true
+    },
+    "gifenc": {
       "optional": true
     },
     "@chakra-ui/react": {

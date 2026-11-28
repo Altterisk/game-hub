@@ -2,7 +2,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  attachPanZoom, createPixiApp, loadSpineAtlas, mappedSourcePixelScale, percentileScale, readSkeletonFile, zoomAt,
+  attachPanZoom, attachmentBounds, createPixiApp, fixNoScaleYDown, guardClippingSlot, loadSpineAtlas, playOnce, mappedSourcePixelScale, percentileScale, readSkeletonFile, zoomAt,
   type Transformable,
 } from '../src/spine';
 
@@ -116,5 +116,98 @@ describe('createPixiApp', () => {
     handle!.dispose();
     handle!.dispose();
     expect(destroy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('guardClippingSlot', () => {
+  const renderer = (attachment: unknown) => ({
+    currentClippingSlot: { slot: { attachment } } as { slot: { attachment: any } } | undefined,
+    updateAndSetPixiMask(..._args: unknown[]) {
+      if (this.currentClippingSlot) void this.currentClippingSlot.slot.attachment.endSlot;
+    },
+    transformAttachments() {},
+  });
+
+  it.each([null, {}, { name: 'region' }])('drops a stale clip for %j', (attachment) => {
+    const spine = renderer(attachment);
+    guardClippingSlot(spine);
+    expect(() => spine.updateAndSetPixiMask({}, false)).not.toThrow();
+    expect(spine.currentClippingSlot).toBeUndefined();
+  });
+
+  it('keeps an active clipping attachment', () => {
+    const clipping = { endSlot: { name: 'end' }, worldVerticesLength: 8 };
+    const spine = renderer(clipping);
+    guardClippingSlot(spine);
+    spine.updateAndSetPixiMask({}, false);
+    expect(spine.currentClippingSlot?.slot.attachment).toBe(clipping);
+  });
+
+  it('starts every frame with no clip', () => {
+    const spine = renderer({ endSlot: {} });
+    guardClippingSlot(spine);
+    spine.transformAttachments();
+    expect(spine.currentClippingSlot).toBeUndefined();
+  });
+});
+
+describe('playOnce', () => {
+  it('resolves on complete and on interrupt', async () => {
+    const entries: any[] = [];
+    const spine = { state: { setAnimation: () => { const e: any = {}; entries.push(e); return e; } } };
+    const done = playOnce(spine, 0, 'a');
+    entries[0].listener.complete();
+    await expect(done).resolves.toBeUndefined();
+    const cut = playOnce(spine, 0, 'b');
+    entries[1].listener.interrupt();
+    await expect(cut).resolves.toBeUndefined();
+  });
+});
+
+describe('attachmentBounds', () => {
+  class Region { computeWorldVertices(_s: unknown, v: number[]) { v.splice(0, 8, 0, 0, 4, 0, 4, 2, 0, 2); } }
+  class Mesh {}
+  it('spans drawn regions and is empty with none', () => {
+    const spineModule = { RegionAttachment: Region, MeshAttachment: Mesh };
+    const slot = (a: unknown) => ({ getAttachment: () => a });
+    expect(attachmentBounds({ skeleton: { drawOrder: [slot(new Region()), slot(null)] } }, spineModule))
+      .toEqual({ x: 0, y: 0, width: 4, height: 2 });
+    expect(attachmentBounds({ skeleton: { drawOrder: [] } }, spineModule)).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+  });
+});
+
+describe('fixNoScaleYDown', () => {
+  const makeModule = () => {
+    const seen: { yDown: boolean; c: number; parentC: number; worldY: number }[] = [];
+    class Bone {
+      inherit = 0; c = 2; d = 3; worldY = 5;
+      parent: any = { c: 7, d: 11, worldY: 13 };
+      updateAppliedTransform() { seen.push({ yDown: mod.Skeleton.yDown, c: this.c, parentC: this.parent.c, worldY: this.worldY }); }
+    }
+    const mod = { Bone, Skeleton: { yDown: true }, Inherit: { NoScale: 3, NoScaleOrReflection: 4 } };
+    return { mod, seen };
+  };
+
+  it('decomposes noScale bones in y-up space and restores everything', () => {
+    const { mod, seen } = makeModule();
+    fixNoScaleYDown(mod);
+    fixNoScaleYDown(mod);
+    const bone = new mod.Bone();
+    bone.inherit = 3;
+    bone.updateAppliedTransform();
+    expect(seen).toEqual([{ yDown: false, c: -2, parentC: -7, worldY: -5 }]);
+    expect([bone.c, bone.d, bone.worldY, bone.parent.c, bone.parent.d, bone.parent.worldY]).toEqual([2, 3, 5, 7, 11, 13]);
+    expect(mod.Skeleton.yDown).toBe(true);
+  });
+
+  it('leaves other bones and y-up skeletons alone', () => {
+    const { mod, seen } = makeModule();
+    fixNoScaleYDown(mod);
+    new mod.Bone().updateAppliedTransform();
+    mod.Skeleton.yDown = false;
+    const ns = new mod.Bone();
+    ns.inherit = 4;
+    ns.updateAppliedTransform();
+    expect(seen.map((s) => [s.yDown, s.c])).toEqual([[true, 2], [false, 2]]);
   });
 });

@@ -33,7 +33,11 @@ another.
 | `@altterisk/game-hub/meta`, `/meta/dom`, `/meta/next`, `/build`, `/time`, `/audio`, `/text` | SEO head tags and build files, event phases, one-at-a-time audio, game-text markup (see "Framework modules") |
 | `@altterisk/game-hub/ui`, `/ui.css`, `/ui-reset.css` | Chakra-compatible components and style props without Chakra (see "UI kit") |
 | `@altterisk/game-hub/spine` | Pixi/Spine viewer primitives (the site passes its own `pixi.js` and `spine-pixi-v8`) |
-| `@altterisk/game-hub/viewer` | Chakra v2 viewer chrome: labelled control panel pieces, layer panel, `ViewerShell` (needs `@chakra-ui/react` in the site) |
+| `@altterisk/game-hub/viewer` | Viewer chrome on `/ui`: labelled control panel pieces, layer panel, `ViewerShell`, `CanvasStage` |
+| `@altterisk/game-hub/capture` | Canvas record/save: `useCanvasCapture`, `ExportControls`, animated WebP/APNG/GIF encoders (needs `gifenc` in the site) |
+
+**Design contract:** [`DESIGN.md`](DESIGN.md) (shipped in the package). Sites enforce it with
+`node node_modules/@altterisk/game-hub/scripts/check-design.mjs` and a `hubDesign` block in `package.json`.
 
 Put `data-game="<id>"` on `<html>` so the whole page picks up the game's accent.
 
@@ -151,6 +155,19 @@ in through props or `labels`. Anything that renders a link takes `renderLink` (d
   handlers return an error message or nothing), `ReleaseList` / `ChangelogDialog` (pair with
   `createSeenStore(...).useShouldShow('changelog:' + latest.date)`).
 
+### Unit lists and unit pages (v0.10.0, root export, styled by `components.css`)
+
+- `UnitTile({ density, href, art, title, subtitle, id, start, end, corner, badges, owned, accent, active, renderLink })`:
+  one unit card at three densities, `row` (icon + text, for long catalogues), `portrait` (art first) and `icon`
+  (square art + caption). `start` / `end` / `corner` overlay the art; `accent` sets the hover border. Lay tiles out
+  with `UnitGrid({ density })`.
+- `InfoBox({ art, artHeight, variants, rows, accent, children })`: a unit page's side card (art, variant switch,
+  label/value `<dl>`, footer).
+- `ChipSearch({ options, selected, onToggle, placeholder, limit })`: a filter row for 100+ options; chosen chips first,
+  then the top matches of its search box.
+- `ListToolbar` `sort`: a sort control after the count. Under 640px the search takes its own row.
+- Which site uses which density, and the per-site plan: [`notes/unit-pages.md`](notes/unit-pages.md).
+
 ### `/archive`
 
 `loadArchive(name, urlsFor, { decompress?, fetch? })` tries each URL, untars, caches per name
@@ -166,6 +183,12 @@ Pass the site's `pixi.js` and `@esotericsoftware/spine-pixi-v8` modules in.
 `createPixiApp({ PIXI, host, cancelled })` (autoDensity, host ResizeObserver, returns null if
 cancelled mid-init), `attachPanZoom(canvas, root, { claimDrag, zoomEnabled, panEnabled,
 onTransform })`, `zoomAt`, `mappedSourcePixelScale`, `attachmentScales`, `percentileScale`,
+`loadSkeletonData({ PIXI, spine, name, files, atlas, skeleton, scale, overrides })` (atlas pages, then the
+skeleton; the site builds its own `Spine` from the data), `guardClippingSlot(spineObject)` (no clip carries into the
+next frame or past a cleared clip attachment), `playOnce(spineObject, track, name)` (resolves on complete or
+interrupt), `attachmentBounds(spineObject, spine)` (region and mesh attachments only, ignoring bounding boxes),
+`renderRegion({ PIXI, app, region, scale, width, height })` (transparent, exact size),
+`fixNoScaleYDown(spine)` (applied by `loadSkeletonData`: under spine-pixi's `Skeleton.yDown` a `noScale` bone's applied transform is decomposed in y-up space, so one-bone IK and other constraints rebuild it as spine-unity does),
 `renderStageCanvas` / `tightCrop` / `downloadCanvas` / `saveStagePng` (`oversize: 'clamp' |
 'refuse'`), `canRecordCanvas` / `startCanvasVideo` (audio tracks passed in), `fixBlendAlpha`.
 
@@ -180,6 +203,26 @@ Components for a viewer's control panel, built on `/ui` (no Chakra) since v0.6.0
   image per option), `ToggleRow` (spelled-out on/off, `labels`), `ActionButton`,
   `OverlaySelect` (portalled, grouped options), `LayerPanel` (grouped slots, filter, group
   hide/show, `labels`), `ViewerIcon` + `ViewerIconName`.
+- `CanvasStage({ hostRef, ready, error, ...boxProps })` (v0.10.0): the box a Pixi canvas mounts into
+  (`.hub-canvas-host`, canvas as a block), a spinner until `ready`, `error` in its place, children above the canvas.
+
+### `/capture` (v0.10.0)
+
+Needs `gifenc` in the site (an optional peer dependency).
+
+- Formats: `VIDEO_FORMATS` (WebM, animated WebP, APNG, GIF), `STILL_FORMATS` (PNG, WebP), `ANIM_FPS`,
+  `ANIM_MAX_DIM`, `ANIM_EXT`, `RECORD_MAX_DIM` (2160, the long-edge cap for recorded frames).
+- `encodeAnimation({ format, count, width, height, frame, progress, cancelled, delays })`,
+  `startLiveCapture({ app, format, resolution, onLimit, progress })` (snapshots after each render, real-clock frame
+  times, `LIVE_MAX_SECONDS` cap), `steppedClock(tickers)` (fixed-step Pixi tickers for one-loop exports), `stillBlob`,
+  `canvasBlob`, `frameDelays`, `muxAnimatedWebp`, `muxApng`, `createGif`.
+- `useCanvasCapture({ app, resolution, fileStem, videoName, audioTracks, opaque, loop, labels })` → the
+  record/save state (`videoFormat`, `videoLength`, `stillFormat`, `stillCrop`, `recording`, `exporting`, `status`)
+  plus `record()` (WebM via MediaRecorder, or an animated format live or, with `loop`, as one loop), `run(job)`
+  (one export at a time, errors into `status`), `cancelLive()`, `cancel()`. Cancels on unmount. `opaque` raises the
+  background alpha while recording WebM, which drops alpha.
+- `ExportControls({ capture, ready, onSave, labels })`: the format, length, record, still format, crop and save
+  controls, wrapping on phones.
 
 ## Framework modules (v0.5.0)
 
@@ -394,6 +437,9 @@ const theme = extendTheme(hubChakraTheme('lo'), { /* site-only overrides */ });
 
 Add `transpilePackages: ['@altterisk/game-hub']` to `next.config.js` if Next complains
 about the package's ESM.
+
+Layer tokens (v0.10.0): `--hub-z-sticky`, `--hub-z-dropdown`, `--hub-z-skip`, `--hub-z-overlay`,
+`--hub-z-theater`, `--hub-z-popover` in `hub.css`; the hub's own bar, menus, drawer, modal and theatre view use them.
 
 ## Adding a game
 
