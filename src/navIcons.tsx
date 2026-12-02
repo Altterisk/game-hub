@@ -26,6 +26,7 @@ const SHAPES = {
   stages: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/>',
   farm: '<path d="M12 21v-9"/><path d="M12 12C12 7 8.5 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 14c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/>',
   collection: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14.5 17.5l2 2 4-4"/>',
+  music: '<path d="M9 17.5V5.5l11-2.5v12"/><path d="M9 9l11-2.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/>',
   weather: '<circle cx="8" cy="8" r="3"/><path d="M8 2v1.5"/><path d="M2 8h1.5"/><path d="M3.8 3.8l1 1"/><path d="M12.2 3.8l-1 1"/><path d="M8 20h10a4 4 0 0 0 0-8 5 5 0 0 0-9.5 1.5A3.25 3.25 0 0 0 8 20z"/>',
   dps: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/>',
   cost: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',

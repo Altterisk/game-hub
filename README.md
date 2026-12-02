@@ -296,6 +296,9 @@ From a CommonJS script, load it with `await import('@altterisk/game-hub/build')`
   every link below (`renderLink` for the router link). It closes on a link, Escape, the overlay or a
   wider screen. The actions render in both places, so keep one-off dialogs out of them. Labels
   `menu`, `closeMenu` in `barLabels`.
+- `sidebar` on `SiteShell`: from 1280px the `menu` groups become a collapsible left rail (item `icon`:
+  a `NavIconName`), remembered as `hub.sidebar.collapsed`. Server-rendered or prerendered sites also inline
+  `sidebarInitScript` in `<head>`, or a collapsed rail paints wide and shrinks on hydration.
 - `ErrorBoundary({ resetKey, fallback, onError, labels })`: a retry panel instead of a blank
   page; a new `resetKey` (the route path) clears it.
 - `NotFound({ title, hint, homeHref, renderLink })`. Set `noindex` through `/meta`.

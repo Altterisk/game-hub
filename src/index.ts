@@ -1,7 +1,7 @@
 export { GAMES, HUB, HUB_URL, getGame, type Game, type GameId, type GameSection } from './games.js';
 export { tokens, gray, accentScale, type AccentScale } from './tokens.js';
 export { HubBar, GameMark, GameIcon, type HubBarProps, type HubBarLabels, type HomeLinkProps, type HubMenuGroup, type HubMenuItem } from './HubBar.js';
-export { HubSidebar, sidebarCollapsed, type HubSidebarLabels } from './sidebar.js';
+export { HubSidebar, sidebarCollapsed, sidebarInitScript, type HubSidebarLabels } from './sidebar.js';
 export { NavIcon, NAV_ICONS, NAV_ICON_NAMES, type NavIconName } from './navIcons.js';
 export { EntityPreview, PreviewCard, type EntityPreviewProps } from './preview.js';
 export { SiteSearch, type SearchEntry, type SiteSearchLabels } from './search.js';

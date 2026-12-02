@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary, Gate, NavMenu, NotFound, SiteShell, routerLinks } from '../src/shell';
+import { sidebarInitScript } from '../src/sidebar';
 import { createSetting, saveBlob } from '../src/persist';
 import { LiveBadge, formatRemaining, phaseOf, untilNext, useNow } from '../src/time';
 import { createPlayer } from '../src/audio';
@@ -40,6 +41,28 @@ describe('SiteShell', () => {
     expect(screen.getByText(/property of Valofe/)).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/Something went wrong/);
     vi.restoreAllMocks();
+  });
+
+  it('marks <html> for a collapsed sidebar before hydration and keeps it in step with the toggle', () => {
+    const html = document.documentElement;
+    const runInit = () => new Function(sidebarInitScript)();
+    runInit();
+    expect(html.hasAttribute('data-hub-sidebar')).toBe(false);
+    localStorage.setItem('hub.sidebar.collapsed', JSON.stringify({ __v: 1, data: true }));
+    runInit();
+    expect(html.getAttribute('data-hub-sidebar')).toBe('collapsed');
+    html.removeAttribute('data-hub-sidebar');
+    localStorage.setItem('hub.sidebar.collapsed', 'not json');
+    expect(runInit).not.toThrow();
+    localStorage.clear();
+
+    const menu = [{ items: [{ href: '/a', label: 'A', icon: 'units' as const }] }];
+    render(<SiteShell game="lo" menu={menu} sidebar><p>page</p></SiteShell>);
+    const toggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    fireEvent.click(toggle);
+    expect(html.getAttribute('data-hub-sidebar')).toBe('collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(html.hasAttribute('data-hub-sidebar')).toBe(false);
   });
 });
 

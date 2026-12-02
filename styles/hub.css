@@ -375,7 +375,8 @@
   /* The rail is fixed to the window's left edge, under the bar, down to the bottom: it never scrolls with the page
      or stops short at the footer. The page and the footer move over by its width. */
   .hub-shell--side { --hub-sidebar-width: 232px; }
-  .hub-shell--side:has(.hub-sidebar[data-collapsed="true"]) { --hub-sidebar-width: 64px; }
+  .hub-shell--side:has(.hub-sidebar[data-collapsed="true"]),
+  html[data-hub-sidebar="collapsed"] .hub-shell--side { --hub-sidebar-width: 64px; }
   .hub-shell--side .hub-bar__nav { display: none; }
   .hub-shell--side .hub-shell__body,
   .hub-shell--side .hub-footer { margin-left: var(--hub-sidebar-width); transition: margin-left 0.18s ease; }
@@ -417,13 +418,18 @@
 .hub-sidebar__label { overflow: hidden; text-overflow: ellipsis; }
 .hub-sidebar__foot { padding: 8px 10px; border-top: 1px solid var(--hub-border); }
 /* Collapsed: icons only. Names stay in the page for screen readers and show as the link's tooltip. */
-.hub-sidebar[data-collapsed="true"] .hub-sidebar__label {
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__label,
+html[data-hub-sidebar="collapsed"] .hub-sidebar .hub-sidebar__label {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
 .hub-sidebar[data-collapsed="true"] .hub-sidebar__link,
-.hub-sidebar[data-collapsed="true"] .hub-sidebar__toggle { justify-content: center; padding: 0; }
-.hub-sidebar[data-collapsed="true"] .hub-sidebar__title { height: 1px; margin: 10px 8px; background: var(--hub-border); color: transparent; font-size: 0; }
-.hub-sidebar[data-collapsed="true"] .hub-sidebar__toggle svg { transform: scaleX(-1); }
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__toggle,
+html[data-hub-sidebar="collapsed"] .hub-sidebar .hub-sidebar__link,
+html[data-hub-sidebar="collapsed"] .hub-sidebar .hub-sidebar__toggle { justify-content: center; padding: 0; }
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__title,
+html[data-hub-sidebar="collapsed"] .hub-sidebar .hub-sidebar__title { height: 1px; margin: 10px 8px; background: var(--hub-border); color: transparent; font-size: 0; }
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__toggle svg,
+html[data-hub-sidebar="collapsed"] .hub-sidebar .hub-sidebar__toggle svg { transform: scaleX(-1); }
 @media (prefers-reduced-motion: reduce) { .hub-sidebar, .hub-shell--side .hub-shell__body, .hub-shell--side .hub-footer { transition: none; } }
 
 .hub-skip {

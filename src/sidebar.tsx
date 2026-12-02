@@ -20,6 +20,14 @@ export const sidebarCollapsed = createSetting<boolean>({
   sanitize: (raw) => raw === true,
 });
 
+const COLLAPSED_ATTR = 'data-hub-sidebar';
+
+/**
+ * Inline this in `<head>` on server-rendered or prerendered sites: it marks `<html>` before the first paint, so a
+ * collapsed rail does not paint wide and then shrink when the page hydrates.
+ */
+export const sidebarInitScript = `try{var r=JSON.parse(localStorage.getItem('hub.sidebar.collapsed'));if(r===true||(r&&r.data===true))document.documentElement.setAttribute('${COLLAPSED_ATTR}','collapsed')}catch(e){}`;
+
 const PanelIcon = NAV_ICONS.sidebar;
 
 /**
@@ -69,7 +77,12 @@ export function HubSidebar({ groups, renderLink = plainLink, labels, className }
       </nav>
       <div className="hub-sidebar__foot">
         <button type="button" className="hub-sidebar__toggle" aria-controls={navId}
-          title={collapsed ? l.expand : undefined} onClick={() => setCollapsed((c) => !c)}>
+          title={collapsed ? l.expand : undefined} onClick={() => {
+            const next = !collapsed;
+            setCollapsed(next);
+            if (next) document.documentElement.setAttribute(COLLAPSED_ATTR, 'collapsed');
+            else document.documentElement.removeAttribute(COLLAPSED_ATTR);
+          }}>
           <span className="hub-sidebar__icon" aria-hidden="true"><PanelIcon /></span>
           <span className="hub-sidebar__label">{collapsed ? l.expand : l.collapse}</span>
         </button>
