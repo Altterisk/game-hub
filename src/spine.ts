@@ -1,4 +1,7 @@
 import { readBytes, readText, urlFor, type ArchiveFiles } from './archive.js';
+import { binarySkeletonVersion, isSpine41, readSkeletonBinary41, upgradeSkeletonJson41 } from './spine41.js';
+
+export { binarySkeletonVersion, isSpine41, readSkeletonBinary41, upgradeSkeletonJson41 } from './spine41.js';
 
 // pixi.js and @esotericsoftware/spine-pixi-v8 are passed in by the site, so only its own copy is ever loaded.
 export type PixiModule = any;
@@ -38,13 +41,19 @@ export interface SkeletonDataOptions {
   scale?: number;
 }
 
+// Spine 4.1 JSON is upgraded in place to what the 4.2 reader expects.
 export function readSkeletonJson({ spine, atlas, scale }: SkeletonDataOptions, json: string | object): any {
   const parser = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas));
   if (scale !== undefined) parser.scale = scale;
-  return parser.readSkeletonData(typeof json === 'string' ? JSON.parse(json) : json);
+  const data: any = typeof json === 'string' ? JSON.parse(json) : json;
+  return parser.readSkeletonData(isSpine41(data?.skeleton?.spine) ? upgradeSkeletonJson41(data) : data);
 }
 
+// Spine 4.1 binaries go through a 4.1 reader that builds the same 4.2 runtime objects.
 export function readSkeletonBinary({ spine, atlas, scale }: SkeletonDataOptions, bytes: Uint8Array): any {
+  if (isSpine41(binarySkeletonVersion(bytes))) {
+    return readSkeletonBinary41(spine, new spine.AtlasAttachmentLoader(atlas), scale ?? 1, bytes);
+  }
   const parser = new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas));
   if (scale !== undefined) parser.scale = scale;
   return parser.readSkeletonData(bytes);

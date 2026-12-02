@@ -179,7 +179,10 @@ loose files), `loadBrotli` (lazy `brotli-dec-wasm`; an optional peer dependency)
 
 Pass the site's `pixi.js` and `@esotericsoftware/spine-pixi-v8` modules in.
 `loadTexture`, `loadSpineAtlas({ PIXI, spine, name, files, atlasName, overrides })`,
-`readSkeletonJson` / `readSkeletonBinary` / `readSkeletonFile` (scale applied at parse),
+`readSkeletonJson` / `readSkeletonBinary` / `readSkeletonFile` (scale applied at parse; since v0.10.1 Spine 4.1 and 4.2
+skeletons both load, detected from the file's version: a 4.1 binary is read into the 4.2 runtime's own classes and
+4.1 JSON gets its bone `transform` key renamed to `inherit`; `binarySkeletonVersion`, `isSpine41`,
+`readSkeletonBinary41`, `upgradeSkeletonJson41` are exported too),
 `createPixiApp({ PIXI, host, cancelled })` (autoDensity, host ResizeObserver, returns null if
 cancelled mid-init), `attachPanZoom(canvas, root, { claimDrag, zoomEnabled, panEnabled,
 onTransform })`, `zoomAt`, `mappedSourcePixelScale`, `attachmentScales`, `percentileScale`,
