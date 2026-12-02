@@ -80,6 +80,10 @@ them.
 - Unit lists use `UnitTile` in a `UnitGrid` at the site's density (`row`, `portrait` or `icon`); a paged list shows
   `Pager` above and below. Unit pages open with `Breadcrumbs` + `PageHeader`; a facts side card is `InfoBox`, placed
   after the header on phones. A filter with 100+ options is a `ChipSearch`. Details: `notes/unit-pages.md`.
+- The home page is `HomeHero`, then "Now running", "New" and "Browse" blocks under `SectionHead`, with every section in
+  `SectionTiles`. Every hero and card shows the game's own art: a cutscene first, else the game's key art (event
+  banner, stage map), else a unit. Never an empty card or a UI icon as the only picture, never the same picture twice.
+  Pictures on the home page are safe for work and come from an allowlist the owner has checked.
 - The shell gets `menu`, so phones open a drawer instead of scrolling the nav row sideways.
 - A missing prop or a generic component is added to game-hub and released, then used. It is not built in the site.
 - Text reaches hub components through props or `labels`; hub components carry no site copy.

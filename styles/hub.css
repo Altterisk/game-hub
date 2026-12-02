@@ -295,7 +295,19 @@
   .hub-bar--menu .hub-bar__nav,
   .hub-bar--menu .hub-bar__actions { display: none; }
   .hub-bar--menu .hub-bar__menu-button { display: grid; }
+  .hub-bar__search ~ .hub-bar__menu-button { margin-left: 8px; }
+  /* With search and menu buttons on one row, a long site name shortens ("Taimanin RPGX Data…") instead of
+     pushing the buttons onto a second row. */
+  .hub-bar--menu .hub-bar__inner { flex-wrap: nowrap; }
+  .hub-bar--menu .hub-bar__menu-button { flex-shrink: 0; }
+  .hub-bar--menu .hub-bar__brand { flex-shrink: 1; min-width: 0; }
+  .hub-bar--menu .hub-bar__home { min-width: 0; }
+  .hub-bar--menu .hub-bar__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Search button slot: right-aligned like the actions, and kept on phones */
+.hub-bar__search { display: flex; align-items: center; margin-left: auto; flex-shrink: 0; }
+.hub-bar__search + .hub-bar__actions { margin-left: 8px; }
 
 @media (max-width: 767px) {
   .hub-bar__inner { flex-wrap: wrap; row-gap: 0; min-height: 0; padding-top: 6px; }
@@ -354,6 +366,66 @@
   margin: 0 auto;
   padding: 16px var(--hub-gutter) 40px;
 }
+/* Sidebar layout (SiteShell sidebar): from 1280px the sections move from the bar into a left rail.
+   Narrower screens never see it: the bar's nav row and the phone drawer stay as they are. */
+.hub-shell__body { display: flex; flex: 1; align-items: flex-start; }
+.hub-shell__body > .hub-shell__main { flex: 1; min-width: 0; }
+.hub-sidebar { display: none; }
+@media (min-width: 80em) {
+  /* The rail is fixed to the window's left edge, under the bar, down to the bottom: it never scrolls with the page
+     or stops short at the footer. The page and the footer move over by its width. */
+  .hub-shell--side { --hub-sidebar-width: 232px; }
+  .hub-shell--side:has(.hub-sidebar[data-collapsed="true"]) { --hub-sidebar-width: 64px; }
+  .hub-shell--side .hub-bar__nav { display: none; }
+  .hub-shell--side .hub-shell__body,
+  .hub-shell--side .hub-footer { margin-left: var(--hub-sidebar-width); transition: margin-left 0.18s ease; }
+  .hub-sidebar {
+    position: fixed; top: var(--hub-bar-height); bottom: 0; left: 0; z-index: 2;
+    display: flex; flex-direction: column;
+    width: var(--hub-sidebar-width);
+    border-right: 1px solid var(--hub-border); background: var(--hub-surface);
+    font-family: var(--hub-font);
+    transition: width 0.18s ease;
+  }
+}
+.hub-sidebar__nav { flex: 1; overflow: hidden auto; padding: 12px 10px; scrollbar-width: thin; }
+.hub-sidebar__title {
+  margin: 14px 10px 6px; overflow: hidden; white-space: nowrap;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hub-text-subtle);
+}
+.hub-sidebar__group:first-child .hub-sidebar__title { margin-top: 2px; }
+.hub-sidebar__list { margin: 0; padding: 0; list-style: none; }
+.hub-sidebar__link,
+.hub-sidebar__toggle {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 38px; padding: 0 10px;
+  border: 0; border-radius: var(--hub-radius-md); background: none;
+  color: var(--hub-text-muted); font: 600 14px var(--hub-font); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.hub-sidebar__toggle { font-size: 13px; }
+.hub-sidebar__link:hover,
+.hub-sidebar__toggle:hover { background: var(--hub-surface-hover); color: var(--hub-text); text-decoration: none; }
+.hub-sidebar__link[aria-current="page"] { background: var(--hub-accent-soft); color: var(--hub-text); box-shadow: inset 3px 0 0 var(--hub-accent); }
+.hub-sidebar__link[aria-current="page"] .hub-sidebar__icon { color: var(--hub-accent); }
+.hub-sidebar__link:focus-visible,
+.hub-sidebar__toggle:focus-visible { outline: 2px solid var(--hub-accent); outline-offset: -2px; }
+.hub-sidebar__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+.hub-sidebar__icon svg { width: 20px; height: 20px; }
+.hub-sidebar__letter {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border: 1px solid var(--hub-border-strong); border-radius: 6px; font-size: 11px; font-weight: 800;
+}
+.hub-sidebar__label { overflow: hidden; text-overflow: ellipsis; }
+.hub-sidebar__foot { padding: 8px 10px; border-top: 1px solid var(--hub-border); }
+/* Collapsed: icons only. Names stay in the page for screen readers and show as the link's tooltip. */
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__link,
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__toggle { justify-content: center; padding: 0; }
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__title { height: 1px; margin: 10px 8px; background: var(--hub-border); color: transparent; font-size: 0; }
+.hub-sidebar[data-collapsed="true"] .hub-sidebar__toggle svg { transform: scaleX(-1); }
+@media (prefers-reduced-motion: reduce) { .hub-sidebar, .hub-shell--side .hub-shell__body, .hub-shell--side .hub-footer { transition: none; } }
+
 .hub-skip {
   position: absolute;
   left: 8px;

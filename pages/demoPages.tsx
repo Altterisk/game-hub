@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   BackupPanel, BannerCard, Breadcrumbs, CardGrid, ChangelogDialog, EmptyState, EntityTile, FallbackImage, FilterChip, FilterPanel,
-  FilterRow, IconPreview, LevelControl, Lightbox, ListToolbar, LoadState, MetaChip, PageHeader, Panel, ProgressBar, RewardGrid,
-  SearchBox, ShareButton, StageCard, StatRows, TabPanel, UrlTabs, WaveNav, tabParam, type RenderLink,
+  FilterRow, HomeHero, IconPreview, LevelControl, Lightbox, ListToolbar, LoadState, MetaChip, PageHeader, Panel, ProgressBar, RewardGrid,
+  SearchBox, SectionHead, SectionTiles, ShareButton, StageCard, StatRows, TabPanel, UrlTabs, WaveNav, tabParam, type RenderLink,
 } from '../src';
 import { listState, textMatch, type ParamAdapter } from '../src/filters';
 
@@ -63,6 +63,9 @@ export function PagesDemo() {
     <section style={{ marginTop: 28 }}>
       <h2>Page parts</h2>
       <p className="hub-muted">Stage hub, group page and a detail page assembled only from shared parts. Filter and tab state live in listState / tabParam.</p>
+
+      <h3>Home page</h3>
+      <HomePartsDemo />
 
       <h3>Stage hub</h3>
       <CardGrid min={220}>
@@ -179,5 +182,32 @@ export function PagesDemo() {
         releases={[{ date: '2026-10-11', title: 'Page parts', entries: [{ kind: 'new', text: 'Breadcrumbs, tabs in the URL, stage cards.' }, { kind: 'fix', text: 'Filters collapse on phones.' }] }]}
       />
     </section>
+  );
+}
+
+// Art the hub ships for its own landing page (public/art), plus one standing figure to show the character layer.
+const ART = { aigis: '/art/aigis.webp', lo: '/art/lo.png', mad: '/art/mad.webp', taimanin: '/art/taimanin.webp', oshiro: '/art/oshiro.webp', chara: '/art/demo-chara.webp' };
+const HERO_LINKS = ['Units', 'Events', 'Stages', 'Story', 'Items', 'Team'].map((label) => ({ href: `/${label.toLowerCase()}`, label }));
+
+function HomePartsDemo() {
+  return (
+    <>
+      <p className="hub-muted">HomeHero with a scene and a character (the games' own way of drawing a scene), then a full still with no character, then SectionHead and SectionTiles. Every tile must have art: a tile without it does not type-check.</p>
+      <HomeHero scene={{ src: ART.mad }} chara={{ src: ART.chara }} eyebrow="Make Drama" title="Scene + character" renderLink={demoLink}
+        sub="Story background behind, a unit standing on the right. On phones the unit steps back behind the text." links={HERO_LINKS} />
+      <HomeHero scene={{ src: ['/art/missing.webp', ART.taimanin] }} eyebrow="Taimanin RPGX" title="A full still" renderLink={demoLink}
+        sub="The first source is missing on purpose: the hero falls back to the next one." links={HERO_LINKS.slice(0, 4)} />
+      <SectionHead title="Browse" note="every card has a picture" more={{ href: '/all', label: 'All sections ›' }} renderLink={demoLink} />
+      <SectionTiles renderLink={demoLink} items={[
+        { href: '/units', title: 'Units', desc: 'A standing unit, face kept in frame', count: '412 units', art: { src: ART.chara, pos: 'center 15%' } },
+        { href: '/stages', title: 'Stages', desc: 'A stage map', art: { src: ART.oshiro } },
+        { href: '/story', title: 'Story', desc: 'A story background', art: { src: ART.aigis } },
+        { href: '/events', title: 'Events', desc: 'Event key art', art: { src: ART.lo } },
+        { href: '/gacha', title: 'Gacha', desc: 'A still', art: { src: ART.taimanin } },
+        { href: '/team', title: 'Team', desc: 'A missing picture falls back', art: { src: ['/art/missing.webp', ART.mad] } },
+        { href: '/logo', title: 'Logo', desc: 'contain: not cropped', art: { src: ICONS[2], fit: 'contain' } },
+      ]} />
+      <div style={{ height: 28 }} />
+    </>
   );
 }

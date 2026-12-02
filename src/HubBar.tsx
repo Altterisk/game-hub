@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GAMES, HUB, HUB_URL, getGame, type Game, type GameId } from './games.js';
+import type { NavIconName } from './navIcons.js';
 import { plainLink, type RenderLink } from './page.js';
 
 export interface HomeLinkProps {
@@ -24,6 +25,8 @@ export interface HubMenuItem {
   href: string;
   label: ReactNode;
   active?: boolean;
+  /** Section icon, shown in the sidebar (`SiteShell sidebar`). */
+  icon?: NavIconName;
 }
 
 export interface HubMenuGroup {
@@ -42,6 +45,8 @@ export interface HubBarProps {
   // On phones, replaces the nav row and actions with a side drawer holding both.
   menu?: HubMenuGroup[];
   renderLink?: RenderLink;
+  /** A search button (SiteSearch): stays in the bar at every width, beside the phone menu button. */
+  search?: ReactNode;
 }
 
 export function GameMark({ accent }: { accent: string }) {
@@ -194,7 +199,7 @@ function MenuDrawer({ game, groups, actions, renderLink, labels }: {
 }
 
 export function HubBar({
-  game, logo, nav, actions, renderHomeLink, homeHref = '/', labels, menu, renderLink = plainLink,
+  game, logo, nav, actions, renderHomeLink, homeHref = '/', labels, menu, renderLink = plainLink, search,
 }: HubBarProps) {
   const g = game === 'hub' ? null : getGame(game);
   const text = { ...DEFAULT_LABELS, ...labels };
@@ -217,6 +222,7 @@ export function HubBar({
           <GameSwitcher game={game} homeHref={homeHref} labels={text} />
         </div>
         {nav && <nav className="hub-bar__nav" aria-label="Primary">{nav}</nav>}
+        {search && <div className="hub-bar__search">{search}</div>}
         {actions && <div className="hub-bar__actions">{actions}</div>}
         {menu && <MenuDrawer game={game} groups={menu} actions={actions} renderLink={renderLink} labels={text} />}
       </div>

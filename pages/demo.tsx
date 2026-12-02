@@ -16,6 +16,7 @@ const NAV: Record<GameId, string[]> = {
   lo: ['Units', 'Equipment', 'Enemies', 'World', 'Sanctum', 'Infinite War', 'Skins', 'NPCs', 'Team', 'Gacha', 'Misc'],
   mad: ['Viewer', 'Characters', 'Effects', 'Stages', 'Farm', 'Changelog'],
   taimanin: ['Units', 'Events', 'Banners', 'Story', 'Quests', 'Buffs'],
+  oshiro: ['Units', 'Buffs', 'Equipment', 'Stages', 'Story', 'Lord'],
 };
 
 const ROWS: [string, string, string, number, number][] = [

@@ -168,6 +168,26 @@ in through props or `labels`. Anything that renders a link takes `renderLink` (d
 - `ListToolbar` `sort`: a sort control after the count. Under 640px the search takes its own row.
 - Which site uses which density, and the per-site plan: [`notes/unit-pages.md`](notes/unit-pages.md).
 
+### Home pages (v0.11.0, root export, styled by `components.css`)
+
+One home page for every site: hero, "Now running", "New", then every section as a card with a picture. Order, picture
+rules and the per-site plan: `D:\Project\Web\LANDING_STYLE_PLAN.md` (outside this repo).
+
+- `HomeHero({ scene, chara, eyebrow, title, sub, links, linksLabel, renderLink })`: the game's art behind the site
+  name (the page's one `h1`) and up to ~7 quick links (`.hub-glass-chip`). `scene: { src, pos, soft }` is a cutscene
+  still or a background (`soft` blurs a source under ~900px wide); `chara: { src, alt }` stands a unit on the right
+  when the scene is only a background. On phones the unit steps back behind the text.
+- `SectionHead({ title, note, more, level })`: a block's small label, a one-line note and an "all ›" link.
+- `SectionTiles({ items })`: `items: { href, title, desc, count, art: { src, fit, pos } }[]`. **`art` is required**,
+  so a card without a picture does not type-check. `fit: 'contain'` for logos and sprites, `pos: 'center 15%'` keeps a
+  standing unit's face in frame.
+- Every `src` takes one URL or a list tried in order; end the list with a file the site ships so a picture never
+  ends blank. A failed `chara` drops only that layer.
+- The same classes work without the components: `.hub-hero` (`__art`, `__chara`, `__body`, `__eyebrow`, `__title`,
+  `__sub`, `__links`, `--soft`, `--chara`), `.hub-glass-chip`, `.hub-section-head` (`__note`, `__more`), `.hub-art-grid`
+  / `.hub-art-tile` (`__art`, `__title`, `__desc`, `__count`, `--contain`, `--hub-art-pos`), `.hub-art-card` (`__art`).
+- Live example: the demo page, "Page parts" → "Home page".
+
 ### `/archive`
 
 `loadArchive(name, urlsFor, { decompress?, fetch? })` tries each URL, untars, caches per name

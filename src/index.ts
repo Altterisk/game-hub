@@ -1,12 +1,20 @@
 export { GAMES, HUB, HUB_URL, getGame, type Game, type GameId, type GameSection } from './games.js';
 export { tokens, gray, accentScale, type AccentScale } from './tokens.js';
 export { HubBar, GameMark, GameIcon, type HubBarProps, type HubBarLabels, type HomeLinkProps, type HubMenuGroup, type HubMenuItem } from './HubBar.js';
+export { HubSidebar, sidebarCollapsed, type HubSidebarLabels } from './sidebar.js';
+export { NavIcon, NAV_ICONS, NAV_ICON_NAMES, type NavIconName } from './navIcons.js';
+export { EntityPreview, PreviewCard, type EntityPreviewProps } from './preview.js';
+export { SiteSearch, type SearchEntry, type SiteSearchLabels } from './search.js';
 export { HubFooter, rightsText, licenseUrl, LICENSE_NAME, type HubFooterProps, type HubFooterLabels, type FooterLink } from './HubFooter.js';
 export {
   SearchBox, FilterRow, FilterChip, SegmentedButtons, GroupCard, CheckboxGroup, Pager, CardGrid, FallbackImage, CopyButton, ShareButton, copyText,
   type SearchBoxProps, type FilterChipProps, type SegmentOption, type CheckboxOption, type PagerLabels, type FallbackImageProps, type CopyButtonProps,
 } from './components.js';
 export type { FilterMode } from './filters.js';
+export {
+  HomeHero, SectionHead, SectionTiles,
+  type ArtSource, type HomeHeroLink, type HomeHeroProps, type SectionTile, type SectionTileArt,
+} from './home.js';
 export {
   plainLink, Breadcrumbs, MetaChips, MetaChip, PageHeader, Panel, StatRows, StatRow, UrlTabs, TabPanel, tabParam,
   EmptyState, LoadState, ListToolbar, FilterPanel, EntityTile,

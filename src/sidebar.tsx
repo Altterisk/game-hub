@@ -1,0 +1,79 @@
+import { useId } from 'react';
+import type { HubMenuGroup } from './HubBar.js';
+import { NAV_ICONS, NavIcon } from './navIcons.js';
+import { plainLink, type RenderLink } from './page.js';
+import { createSetting } from './persist.js';
+
+export interface HubSidebarLabels {
+  /** Name of the sidebar's navigation landmark. */
+  nav: string;
+  collapse: string;
+  expand: string;
+}
+
+const DEFAULT_LABELS: HubSidebarLabels = { nav: 'Sections', collapse: 'Collapse sidebar', expand: 'Expand sidebar' };
+
+/** Collapsed or not, kept per browser. One key for every site: a reader who wants icons only wants them everywhere. */
+export const sidebarCollapsed = createSetting<boolean>({
+  key: 'hub.sidebar.collapsed',
+  initial: false,
+  sanitize: (raw) => raw === true,
+});
+
+const PanelIcon = NAV_ICONS.sidebar;
+
+/**
+ * The site's sections as a left rail, from 1280px wide (below that the bar's nav and the phone drawer serve).
+ * Uses the same groups as the bar's phone menu. Collapsed, it shows icons only: the names stay in the page for
+ * screen readers and show as a tooltip on hover.
+ */
+export function HubSidebar({ groups, renderLink = plainLink, labels, className }: {
+  groups: HubMenuGroup[];
+  renderLink?: RenderLink;
+  labels?: Partial<HubSidebarLabels>;
+  className?: string;
+}) {
+  const l = { ...DEFAULT_LABELS, ...labels };
+  const [collapsed, setCollapsed] = sidebarCollapsed.use();
+  const navId = useId();
+  return (
+    <aside className={className ? `hub-sidebar ${className}` : 'hub-sidebar'} data-collapsed={collapsed ? 'true' : 'false'}>
+      <nav id={navId} className="hub-sidebar__nav" aria-label={l.nav}>
+        {groups.map((g, i) => (
+          <div key={i} className="hub-sidebar__group">
+            {g.title && <div className="hub-sidebar__title">{g.title}</div>}
+            <ul className="hub-sidebar__list">
+              {g.items.map((item) => (
+                <li key={item.href}>
+                  {renderLink({
+                    href: item.href,
+                    className: 'hub-sidebar__link',
+                    'aria-current': item.active ? 'page' : undefined,
+                    title: collapsed && typeof item.label === 'string' ? item.label : undefined,
+                    children: (
+                      <>
+                        <span className="hub-sidebar__icon" aria-hidden="true">
+                          {item.icon
+                            ? <NavIcon name={item.icon} />
+                            : <span className="hub-sidebar__letter">{typeof item.label === 'string' ? item.label.slice(0, 1) : '•'}</span>}
+                        </span>
+                        <span className="hub-sidebar__label">{item.label}</span>
+                      </>
+                    ),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <div className="hub-sidebar__foot">
+        <button type="button" className="hub-sidebar__toggle" aria-controls={navId}
+          title={collapsed ? l.expand : undefined} onClick={() => setCollapsed((c) => !c)}>
+          <span className="hub-sidebar__icon" aria-hidden="true"><PanelIcon /></span>
+          <span className="hub-sidebar__label">{collapsed ? l.expand : l.collapse}</span>
+        </button>
+      </div>
+    </aside>
+  );
+}

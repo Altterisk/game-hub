@@ -50,7 +50,13 @@ Unchanged and already shared: `ListToolbar`, `FilterPanel`, `FilterRow`, `Filter
 - `pages/units.tsx`: each square inside the type × role matrix → `UnitTile density="icon"` (`art` the formation icon,
   `start` the grade icon, `title` the name). The matrix itself stays LOMapR's own layout; use `UnitGrid density="icon"`
   only where a plain grid is shown.
-- Unit page, toolbar and phone menu already match. Nothing else.
+- Unit page and toolbar already match. The phone menu did not (the nav row scrolled sideways and the site's own
+  hamburger only opened a settings row); `menu` is now passed to `SiteShell`.
+
+Done on `new-dev` (uncommitted, 2026-11-29): `pages/units.tsx` uses `UnitTile density="icon"` (`art` the formation
+icon, `start` the role-rank icon) inside the type × role × grade tables; `components/layout.tsx` passes `menu` (main
+links + an "Etc" group), with region and translation in `actions`; `lint:design` runs in CI with zero
+violations and no baseline.
 
 ## MAD (`D:\Download\MAD`)
 

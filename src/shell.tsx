@@ -7,6 +7,8 @@ import type { GameId } from './games.js';
 import { HubBar, type HomeLinkProps, type HubBarLabels, type HubMenuGroup } from './HubBar.js';
 import { HubFooter, type HubFooterProps } from './HubFooter.js';
 import { EmptyState, plainLink, type LinkProps, type RenderLink } from './page.js';
+import { HubSidebar, type HubSidebarLabels } from './sidebar.js';
+import { SiteSearch, type SearchEntry, type SiteSearchLabels } from './search.js';
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -354,27 +356,45 @@ export interface SiteShellProps {
   contentWidth?: string;
   /** Rendered between the bar and `<main>` (a phone-only settings row, a global loader). */
   belowBar?: ReactNode;
+  /**
+   * From 1280px wide, shows `menu` as a collapsible left rail (with each item's `icon`) instead of the bar's nav row.
+   * Narrower screens keep the bar and the phone drawer. Pass an object to set the rail's labels.
+   */
+  sidebar?: boolean | { labels?: Partial<HubSidebarLabels> };
+  /** Quick search in the bar (Ctrl+K, "/"): `load` returns everything searchable, `navigate` is the site's router. */
+  search?: { load: () => Promise<SearchEntry[]>; navigate?: (href: string) => void; labels?: Partial<SiteSearchLabels> };
   children: ReactNode;
 }
 
 /** Bar, skip link, `<main>` with an error boundary, footer: the whole frame of a site page. */
 export function SiteShell({
   game, nav, actions, logo, renderHomeLink, homeHref, barLabels, menu, renderLink, footer, resetKey, errorLabels,
-  skipLabel = 'Skip to content', scrollTop, contained = true, contentWidth, belowBar, children,
+  skipLabel = 'Skip to content', scrollTop, contained = true, contentWidth, belowBar, sidebar, search, children,
 }: SiteShellProps) {
+  const side = Boolean(sidebar && menu?.length);
+  const main = (
+    <main id="hub-main" className="hub-shell__main" tabIndex={-1}>
+      <ErrorBoundary resetKey={resetKey} labels={errorLabels}>
+        {contained
+          ? <div className="hub-shell__content" style={contentWidth ? { maxWidth: contentWidth } : undefined}>{children}</div>
+          : children}
+      </ErrorBoundary>
+    </main>
+  );
   return (
-    <div className="hub-shell" data-game={game}>
+    <div className={side ? 'hub-shell hub-shell--side' : 'hub-shell'} data-game={game}>
       <a className="hub-skip" href="#hub-main">{skipLabel}</a>
       <HubBar game={game} nav={nav} actions={actions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
-        labels={barLabels} menu={menu} renderLink={renderLink} />
+        labels={barLabels} menu={menu} renderLink={renderLink}
+        search={search && <SiteSearch load={search.load} navigate={search.navigate} labels={search.labels} />} />
       {belowBar}
-      <main id="hub-main" className="hub-shell__main" tabIndex={-1}>
-        <ErrorBoundary resetKey={resetKey} labels={errorLabels}>
-          {contained
-            ? <div className="hub-shell__content" style={contentWidth ? { maxWidth: contentWidth } : undefined}>{children}</div>
-            : children}
-        </ErrorBoundary>
-      </main>
+      {side ? (
+        <div className="hub-shell__body">
+          <HubSidebar groups={menu!} renderLink={renderLink}
+            labels={typeof sidebar === 'object' ? sidebar.labels : undefined} />
+          {main}
+        </div>
+      ) : main}
       <HubFooter game={game} {...footer} />
       {scrollTop && <ScrollTop />}
     </div>
