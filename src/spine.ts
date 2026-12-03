@@ -74,7 +74,7 @@ export interface SkeletonLoadOptions extends Omit<SpineAtlasOptions, 'atlasName'
 
 const Y_UP_APPLIED = Symbol.for('altterisk.spine.yUpApplied');
 
-// Under Skeleton.yDown, updateAppliedTransform turns a noScale bone into the flipped equivalent (scaleY -1, shearY 180), which one-bone IK then rebuilds at the wrong angle.
+// Under Skeleton.yDown, updateAppliedTransform turns a noScale or onlyTranslation bone into the flipped equivalent (scaleY -1, shearY 180), which IK and constraints then rebuild at the wrong angle.
 export function fixNoScaleYDown(spine: SpineModule): void {
   const proto = spine?.Bone?.prototype;
   if (!proto || proto[Y_UP_APPLIED]) return;
@@ -85,8 +85,9 @@ export function fixNoScaleYDown(spine: SpineModule): void {
     bone.worldY = -bone.worldY;
   };
   proto.updateAppliedTransform = function updateAppliedTransformYUp(this: any) {
-    const noScale = this.inherit === spine.Inherit.NoScale || this.inherit === spine.Inherit.NoScaleOrReflection;
-    if (!spine.Skeleton.yDown || !this.parent || !noScale) return original.call(this);
+    const { NoScale, NoScaleOrReflection, OnlyTranslation } = spine.Inherit;
+    const flipped = this.inherit === NoScale || this.inherit === NoScaleOrReflection || this.inherit === OnlyTranslation;
+    if (!spine.Skeleton.yDown || !this.parent || !flipped) return original.call(this);
     flip(this.parent);
     flip(this);
     spine.Skeleton.yDown = false;

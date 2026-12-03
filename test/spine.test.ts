@@ -184,7 +184,7 @@ describe('fixNoScaleYDown', () => {
       parent: any = { c: 7, d: 11, worldY: 13 };
       updateAppliedTransform() { seen.push({ yDown: mod.Skeleton.yDown, c: this.c, parentC: this.parent.c, worldY: this.worldY }); }
     }
-    const mod = { Bone, Skeleton: { yDown: true }, Inherit: { NoScale: 3, NoScaleOrReflection: 4 } };
+    const mod = { Bone, Skeleton: { yDown: true }, Inherit: { OnlyTranslation: 1, NoScale: 3, NoScaleOrReflection: 4 } };
     return { mod, seen };
   };
 
@@ -198,6 +198,16 @@ describe('fixNoScaleYDown', () => {
     expect(seen).toEqual([{ yDown: false, c: -2, parentC: -7, worldY: -5 }]);
     expect([bone.c, bone.d, bone.worldY, bone.parent.c, bone.parent.d, bone.parent.worldY]).toEqual([2, 3, 5, 7, 11, 13]);
     expect(mod.Skeleton.yDown).toBe(true);
+  });
+
+  it('decomposes onlyTranslation bones in y-up space', () => {
+    const { mod, seen } = makeModule();
+    fixNoScaleYDown(mod);
+    const bone = new mod.Bone();
+    bone.inherit = 1;
+    bone.updateAppliedTransform();
+    expect(seen).toEqual([{ yDown: false, c: -2, parentC: -7, worldY: -5 }]);
+    expect([bone.c, bone.d, bone.worldY]).toEqual([2, 3, 5]);
   });
 
   it('leaves other bones and y-up skeletons alone', () => {

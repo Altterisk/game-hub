@@ -244,7 +244,7 @@ skeleton; the site builds its own `Spine` from the data), `guardClippingSlot(spi
 next frame or past a cleared clip attachment), `playOnce(spineObject, track, name)` (resolves on complete or
 interrupt), `attachmentBounds(spineObject, spine)` (region and mesh attachments only, ignoring bounding boxes),
 `renderRegion({ PIXI, app, region, scale, width, height })` (transparent, exact size),
-`fixNoScaleYDown(spine)` (applied by `loadSkeletonData`: under spine-pixi's `Skeleton.yDown` a `noScale` bone's applied transform is decomposed in y-up space, so one-bone IK and other constraints rebuild it as spine-unity does),
+`fixNoScaleYDown(spine)` (applied by `loadSkeletonData`: under spine-pixi's `Skeleton.yDown` a `noScale` or `onlyTranslation` (v0.13.1) bone's applied transform is decomposed in y-up space, so one-bone IK and other constraints rebuild it as spine-unity does),
 `renderStageCanvas` / `tightCrop` / `downloadCanvas` / `saveStagePng` (`oversize: 'clamp' |
 'refuse'`), `canRecordCanvas` / `startCanvasVideo` (audio tracks passed in), `fixBlendAlpha`.
 
