@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export interface EntityPreviewProps<T> {
   /** The preview key for a link, or null for links that get none (`/units/12` -> `unit:12`). */
   match: (url: URL, link: HTMLAnchorElement) => string | null;
@@ -60,6 +62,8 @@ export function EntityPreview<T>({ match, load, render, delay = 350, loadingLabe
       clear();
       source = from;
       showTimer.current = window.setTimeout(() => {
+        // The link may be gone by now (a click opened its page): a card for it would sit at the window's corner.
+        if (!a.isConnected) return;
         visible = true;
         let p = cache.current.get(key);
         if (!p) {
@@ -83,7 +87,16 @@ export function EntityPreview<T>({ match, load, render, delay = 350, loadingLabe
       const to = e.relatedTarget instanceof Element ? e.relatedTarget.closest('a[href], .hub-preview') : null;
       if (from && from !== to) hide();
     };
-    const onFocus = (e: FocusEvent) => { const a = linkFrom(e.target); if (a) enter(a, 'focus'); else hide(true); };
+    // Only keyboard focus opens a card: a mouse click focuses its link too, and that page is already opening.
+    const onFocus = (e: FocusEvent) => {
+      const a = linkFrom(e.target);
+      if (!a) { hide(true); return; }
+      let keyboard = true;
+      try { keyboard = a.matches(':focus-visible'); } catch { /* no :focus-visible: treat as keyboard */ }
+      if (keyboard) enter(a, 'focus');
+    };
+    // Following a link (click or Enter) closes the card and drops a pending one.
+    const onClick = (e: MouseEvent) => { if (linkFrom(e.target)) hide(true); };
     const onBlur = () => hide(true);
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') hide(true); };
     const onDown = () => hide(true);
@@ -95,7 +108,9 @@ export function EntityPreview<T>({ match, load, render, delay = 350, loadingLabe
     document.addEventListener('focusout', onBlur);
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onClick, true);
     window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('popstate', onBlur);
     return () => {
       clear();
       document.removeEventListener('pointerover', onOver);
@@ -104,7 +119,9 @@ export function EntityPreview<T>({ match, load, render, delay = 350, loadingLabe
       document.removeEventListener('focusout', onBlur);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('click', onClick, true);
       window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('popstate', onBlur);
     };
   }, [delay]);
 
@@ -122,8 +139,9 @@ export function EntityPreview<T>({ match, load, render, delay = 350, loadingLabe
   // same content must not run this again, or setting the position would re-render it forever.
   const link = shown?.link ?? null;
   const ready = shown ? shown.data !== undefined : false;
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!link || !card.current) { setPos(null); return; }
+    if (!link.isConnected) { setShown(null); return; }
     const r = link.getBoundingClientRect();
     const h = card.current.offsetHeight;
     const left = Math.max(GAP, Math.min(r.left, window.innerWidth - WIDTH - GAP));

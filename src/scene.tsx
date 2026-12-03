@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createSetting, type Setting } from './persist.js';
 
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 
 /** One text step of a scene; `null` = a step with no text box. */
@@ -132,7 +134,7 @@ export function SceneTextBox({ lines, at, allLines, hidden, lang = 'ja', classNa
       <p className="hub-scene-line">{l.text}</p>
     </div>
   )), [lines]);
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!allLines || !box.current) return;
     for (const el of box.current.querySelectorAll<HTMLElement>(':scope > .hub-scene-say')) {
       const on = el.dataset.k === String(at);
