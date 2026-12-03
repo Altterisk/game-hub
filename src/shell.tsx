@@ -364,8 +364,8 @@ export interface SiteShellProps {
   /** Quick search in the bar (Ctrl+K, "/"): `load` returns everything searchable, `navigate` is the site's router. */
   search?: {
     load: () => Promise<SearchEntry[]>; navigate?: (href: string) => void; labels?: Partial<SiteSearchLabels>;
-    /** Extra entries for the typed text, listed first. */
-    suggest?: (text: string) => SearchEntry[];
+    /** Extra entries for the typed text, listed first; may return a promise. */
+    suggest?: (text: string) => SearchEntry[] | Promise<SearchEntry[]>;
   };
   children: ReactNode;
 }

@@ -62,8 +62,8 @@ function isTyping(t: EventTarget | null) {
  */
 export function SiteSearch({ load, navigate, labels, limit = 40, suggest }: {
   load: () => Promise<SearchEntry[]>;
-  /** Extra entries for the typed text, listed first (e.g. "Units matching: …" for a search query). */
-  suggest?: (text: string) => SearchEntry[];
+  /** Extra entries for the typed text, listed first (e.g. the units a search query matches); may load first. */
+  suggest?: (text: string) => SearchEntry[] | Promise<SearchEntry[]>;
   /** The site's router; a plain page load by default. */
   navigate?: (href: string) => void;
   labels?: Partial<SiteSearchLabels>;
@@ -99,16 +99,29 @@ export function SiteSearch({ load, navigate, labels, limit = 40, suggest }: {
   }, [open]);
 
   const q = fold(query);
+  // the site's suggestions for the typed text; a promise shows "loading" until it settles
+  const [extra, setExtra] = useState<{ text: string; list: SearchEntry[] | null }>({ text: '', list: [] });
+  useEffect(() => {
+    const text = query.trim();
+    if (!suggest || !text) { setExtra({ text, list: [] }); return; }
+    const r = suggest(text);
+    if (Array.isArray(r)) { setExtra({ text, list: r }); return; }
+    let alive = true;
+    setExtra({ text, list: null });
+    r.then((list) => { if (alive) setExtra({ text, list }); }, () => { if (alive) setExtra({ text, list: [] }); });
+    return () => { alive = false; };
+  }, [query, suggest]);
+  const pending = !!suggest && (extra.text !== query.trim() || extra.list === null);
   const results = useMemo(() => {
     if (!q) return recent;
-    const extra = suggest?.(query.trim()) ?? [];
-    if (!entries) return extra;
+    const extraList = extra.list ?? [];
+    if (!entries) return extraList;
     const raw = query.trim().toLowerCase();
     const scored: [number, SearchEntry][] = [];
     for (const e of entries) { const r = rank(e, q, raw); if (r !== null) scored.push([r, e]); }
     scored.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length);
-    return [...extra, ...scored.slice(0, limit).map(([, e]) => e).filter((e) => !extra.some((x) => x.href === e.href))];
-  }, [q, query, entries, recent, limit, suggest]);
+    return [...extraList, ...scored.slice(0, limit).map(([, e]) => e).filter((e) => !extraList.some((x) => x.href === e.href))];
+  }, [q, query, entries, recent, limit, extra]);
 
   const pick = (e: SearchEntry) => {
     setRecent((prev) => [e, ...prev.filter((x) => x.href !== e.href)].slice(0, 8));
@@ -159,7 +172,7 @@ export function SiteSearch({ load, navigate, labels, limit = 40, suggest }: {
               </li>
             ))}
           </ul>
-          {q && !results.length && <div className="hub-quicksearch__empty">{entries ? l.empty : l.loading}</div>}
+          {q && !results.length && <div className="hub-quicksearch__empty">{entries && !pending ? l.empty : l.loading}</div>}
         </div>
       </dialog>
     </>

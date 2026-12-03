@@ -31,4 +31,15 @@ describe('SiteSearch', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(navigate).toHaveBeenCalledWith('/units?q=r%3Ablack');
   });
+
+  it('waits for a promise of suggestions, showing loading meanwhile', async () => {
+    let resolve!: (list: SearchEntry[]) => void;
+    const suggest = () => new Promise<SearchEntry[]>((r) => { resolve = r; });
+    render(<SiteSearch load={async () => entries} suggest={suggest} labels={{ loading: 'Loading…' }} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /search/i })); });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'zz:1' } });
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    await act(async () => { resolve([{ name: 'Alice', kind: 'Unit', href: '/units/1' }]); });
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['AliceUnit']);
+  });
 });
