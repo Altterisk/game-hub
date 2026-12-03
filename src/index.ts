@@ -39,3 +39,9 @@ export {
   SceneFrame, SceneTextBox, SceneControls, useSceneStepper, useSceneTheater, sceneTextSetting,
   type SceneLine, type SceneStepper, type SceneStepperOptions, type SceneControlsLabels,
 } from './scene.js';
+export {
+  compileQuery, parseQuery, queryCompare, queryCompareText, splitQueryComparison, isQueryEquality,
+  QUERY_OP_LABEL, QUERY_MESSAGES,
+  type QueryOp, type QueryNode, type QueryFieldResult, type QueryFieldHandler, type QuerySpec, type QueryMessages,
+  type CompiledQuery,
+} from './query.js';

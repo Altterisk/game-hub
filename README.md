@@ -188,6 +188,22 @@ rules and the per-site plan: `D:\Project\Web\LANDING_STYLE_PLAN.md` (outside thi
   / `.hub-art-tile` (`__art`, `__title`, `__desc`, `__count`, `--contain`, `--hub-art-pos`), `.hub-art-card` (`__art`).
 - Live example: the demo page, "Page parts" → "Home page".
 
+### Search queries (v0.12.0, root export, no styles)
+
+A Scryfall-style query language for list pages; the site supplies the fields.
+
+- Syntax: space = and, `or`, `-term` / `-(group)` = not, brackets, `"quoted values"`, and `field` + operator +
+  value with `:` `=` `!=` `>` `>=` `<` `<=` (`r:black`, `year>=2026`). A value may carry a second comparison
+  (`buff:atk>=20`, `buff:"crit rate">30`); `splitQueryComparison` takes it apart. A bare word goes to `text`.
+- `compileQuery(src, { fields, text, messages })` returns `{ test, errors, label, fields }`. Each field is
+  `(op, value) => ({ test, label }) | "error message"`, so it reads the value once. A term a field cannot read, or an
+  unknown field, is reported in `errors` and left out, so it neither hides nor keeps anything. `label` is the query
+  as the fields read it ("rarity black and not year 2026") for a "searching for" line; `fields` lists the fields
+  used (load a field's data only when it is used). `messages` overrides the error and and/or/not wording
+  (`QUERY_MESSAGES` is the English default).
+- `parseQuery(src)` gives the tree alone. Helpers: `queryCompare(op, a, b)`, `queryCompareText` (dates as
+  YYYY-MM-DD), `isQueryEquality(op)`, `QUERY_OP_LABEL` ("≥ " etc. for labels).
+
 ### `/archive`
 
 `loadArchive(name, urlsFor, { decompress?, fetch? })` tries each URL, untars, caches per name
