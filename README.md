@@ -203,6 +203,9 @@ A Scryfall-style query language for list pages; the site supplies the fields.
   (`QUERY_MESSAGES` is the English default).
 - `parseQuery(src)` gives the tree alone. Helpers: `queryCompare(op, a, b)`, `queryCompareText` (dates as
   YYYY-MM-DD), `isQueryEquality(op)`, `QUERY_OP_LABEL` ("≥ " etc. for labels).
+- Quick search (`SiteShell` `search`, v0.12.1): `suggest(text) => SearchEntry[]` adds entries for the typed text above
+  the name matches, e.g. "Units matching: rarity black" linking to the list page with the query, when
+  `compileQuery(text).fields` is not empty.
 
 ### `/archive`
 

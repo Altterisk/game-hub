@@ -60,8 +60,10 @@ function isTyping(t: EventTarget | null) {
  * Quick search for a site: a bar button, Ctrl+K (⌘K) or "/" opens a box that finds any unit, item, stage or page by
  * name in every language the site has. `load` runs on the first open. Recent picks are remembered in this browser.
  */
-export function SiteSearch({ load, navigate, labels, limit = 40 }: {
+export function SiteSearch({ load, navigate, labels, limit = 40, suggest }: {
   load: () => Promise<SearchEntry[]>;
+  /** Extra entries for the typed text, listed first (e.g. "Units matching: …" for a search query). */
+  suggest?: (text: string) => SearchEntry[];
   /** The site's router; a plain page load by default. */
   navigate?: (href: string) => void;
   labels?: Partial<SiteSearchLabels>;
@@ -99,13 +101,14 @@ export function SiteSearch({ load, navigate, labels, limit = 40 }: {
   const q = fold(query);
   const results = useMemo(() => {
     if (!q) return recent;
-    if (!entries) return [];
+    const extra = suggest?.(query.trim()) ?? [];
+    if (!entries) return extra;
     const raw = query.trim().toLowerCase();
     const scored: [number, SearchEntry][] = [];
     for (const e of entries) { const r = rank(e, q, raw); if (r !== null) scored.push([r, e]); }
     scored.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length);
-    return scored.slice(0, limit).map(([, e]) => e);
-  }, [q, query, entries, recent, limit]);
+    return [...extra, ...scored.slice(0, limit).map(([, e]) => e).filter((e) => !extra.some((x) => x.href === e.href))];
+  }, [q, query, entries, recent, limit, suggest]);
 
   const pick = (e: SearchEntry) => {
     setRecent((prev) => [e, ...prev.filter((x) => x.href !== e.href)].slice(0, 8));
@@ -145,7 +148,7 @@ export function SiteSearch({ load, navigate, labels, limit = 40 }: {
           <div className="hub-quicksearch__label">{q ? l.results : recent.length ? l.recent : ''}</div>
           <ul id={listId} className="hub-quicksearch__list" role="listbox" aria-label={q ? l.results : l.recent}>
             {results.map((e, i) => (
-              <li key={e.href} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+              <li key={`${i}:${e.href}`} id={`${listId}-${i}`} role="option" aria-selected={i === active}
                 className="hub-quicksearch__item" onMouseMove={() => setActive(i)} onClick={() => pick(e)}>
                 {e.icon ? <img className="hub-quicksearch__icon" src={e.icon} alt="" loading="lazy" /> : <span className="hub-quicksearch__icon" />}
                 <span className="hub-quicksearch__names">

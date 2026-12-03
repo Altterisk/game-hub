@@ -362,7 +362,11 @@ export interface SiteShellProps {
    */
   sidebar?: boolean | { labels?: Partial<HubSidebarLabels> };
   /** Quick search in the bar (Ctrl+K, "/"): `load` returns everything searchable, `navigate` is the site's router. */
-  search?: { load: () => Promise<SearchEntry[]>; navigate?: (href: string) => void; labels?: Partial<SiteSearchLabels> };
+  search?: {
+    load: () => Promise<SearchEntry[]>; navigate?: (href: string) => void; labels?: Partial<SiteSearchLabels>;
+    /** Extra entries for the typed text, listed first. */
+    suggest?: (text: string) => SearchEntry[];
+  };
   children: ReactNode;
 }
 
@@ -386,7 +390,7 @@ export function SiteShell({
       <a className="hub-skip" href="#hub-main">{skipLabel}</a>
       <HubBar game={game} nav={nav} actions={actions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
         labels={barLabels} menu={menu} renderLink={renderLink}
-        search={search && <SiteSearch load={search.load} navigate={search.navigate} labels={search.labels} />} />
+        search={search && <SiteSearch load={search.load} navigate={search.navigate} labels={search.labels} suggest={search.suggest} />} />
       {belowBar}
       {side ? (
         <div className="hub-shell__body">
