@@ -188,7 +188,7 @@ rules and the per-site plan: `D:\Project\Web\LANDING_STYLE_PLAN.md` (outside thi
   / `.hub-art-tile` (`__art`, `__title`, `__desc`, `__count`, `--contain`, `--hub-art-pos`), `.hub-art-card` (`__art`).
 - Live example: the demo page, "Page parts" → "Home page".
 
-### Search queries (v0.12.0, root export, no styles)
+### Search queries (v0.12.0, root export)
 
 A Scryfall-style query language for list pages; the site supplies the fields.
 
@@ -207,6 +207,19 @@ A Scryfall-style query language for list pages; the site supplies the fields.
   entries for the typed text above the name matches, e.g. the units a query matches when
   `compileQuery(text).fields` is not empty. A promise (v0.12.2) shows the loading label until it settles, so the site
   can load a query's data first; a stale answer for older text is dropped.
+- Field helpers (v0.13.0), so a site writes only its game's fields: `queryOptionField(label, options, get)` (named
+  values: `field:value` exact, else start, else part; `field=value` exact only; `!=` leaves out; `options` are
+  `{ value, label, names }`, `queryOptions(strings)` for plain lists), `queryNumberField(label, get)`,
+  `queryDateField(label, get, { year })` (YYYY-MM-DD compared on as much as is typed), `queryTextField(label, hay)`,
+  `queryFlagField({ key: { label, test } }, aliases)` for `is:`. Also `pickQueryOptions`, `queryNorm`, `quoteQueryValue`.
+  Handlers get the spec's messages as a third argument; `QUERY_MESSAGES_JA` is the Japanese set. `spec.aliases`
+  (`{ rarity: "r" }`) adds other spellings; `fields` then holds both names.
+- `querySuggest(text, { items, compile, load, include, sort, limit, list, entry })` is the whole quick-search answer:
+  nothing for plain words, else the list entry (errors under it) and the first `limit` matches, after `load` fetched
+  what the query's fields need.
+- `QueryStatus({ query, loading, labels })` shows "Searching for: …", each error with "(ignored)" and a loading line;
+  `QuerySyntax({ rows, examples, onPick, labels })` a collapsed syntax table and example buttons; `QueryCode` one
+  query as an accent code chip (a button with `onPick`). Classes: `.hub-query-status`, `.hub-query-syntax`, `.hub-query-code`.
 
 ### `/archive`
 

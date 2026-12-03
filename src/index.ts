@@ -41,7 +41,15 @@ export {
 } from './scene.js';
 export {
   compileQuery, parseQuery, queryCompare, queryCompareText, splitQueryComparison, isQueryEquality,
-  QUERY_OP_LABEL, QUERY_MESSAGES,
+  QUERY_OP_LABEL, QUERY_MESSAGES, QUERY_MESSAGES_JA,
   type QueryOp, type QueryNode, type QueryFieldResult, type QueryFieldHandler, type QuerySpec, type QueryMessages,
   type CompiledQuery,
 } from './query.js';
+export {
+  queryNorm, quoteQueryValue, queryOptions, pickQueryOptions, queryOptionLabels, queryOptionField, queryNumberField,
+  queryDateField, queryTextField, queryFlagField, type QueryOption, type QueryFlag,
+} from './queryFields.js';
+export {
+  QueryStatus, QuerySyntax, QueryCode, querySuggest, QUERY_STATUS_LABELS,
+  type QueryReading, type QueryStatusLabels, type QuerySyntaxRow, type QuerySyntaxLabels, type QuerySuggestOptions,
+} from './queryHelp.js';

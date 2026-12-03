@@ -24,8 +24,8 @@ export interface QueryFieldResult<T> {
   /** how the field read the term, for a "searching for" line */
   label: string;
 }
-/** A field reads its operator and value once, and returns a test, or an error message. */
-export type QueryFieldHandler<T> = (op: QueryOp, value: string) => QueryFieldResult<T> | string;
+/** A field reads its operator and value once, and returns a test, or an error message. `msg` is the spec's wording. */
+export type QueryFieldHandler<T> = (op: QueryOp, value: string, msg: QueryMessages) => QueryFieldResult<T> | string;
 
 export interface QueryMessages {
   unclosedQuote: string;
@@ -38,6 +38,14 @@ export interface QueryMessages {
   and: string;
   or: string;
   not: string;
+  /** field errors used by the field helpers (queryNumberField ...); `name` is the field's label */
+  needsNumber: (name: string) => string;
+  badDate: (name: string) => string;
+  badYear: (name: string) => string;
+  equalityOnly: string;
+  /** `options` lists what the field knows when it is short enough to show */
+  noMatch: (name: string, value: string, options: readonly string[]) => string;
+  oneOf: (name: string, values: readonly string[]) => string;
 }
 
 export const QUERY_MESSAGES: QueryMessages = {
@@ -49,10 +57,36 @@ export const QUERY_MESSAGES: QueryMessages = {
   and: "and",
   or: "or",
   not: "not",
+  needsNumber: (name) => `${name} needs a number.`,
+  badDate: (name) => `${name} is a year or a date: 2024, 2024-06 or 2024-06-15.`,
+  badYear: (name) => `${name} is four digits, such as 2024.`,
+  equalityOnly: "use :, = or != here.",
+  noMatch: (name, value, options) => `no ${name} matches "${value}"${options.length && options.length <= 12 ? ` (try one of: ${options.join(", ")})` : ""}.`,
+  oneOf: (name, values) => `${name} takes ${values.join(", ")}.`,
+};
+
+/** The same wording in Japanese. */
+export const QUERY_MESSAGES_JA: QueryMessages = {
+  unclosedQuote: "引用符が閉じていません。",
+  unclosedBracket: "括弧が閉じていません。",
+  strayBracket: "閉じ括弧に対応する開き括弧がありません。",
+  unknownField: (field, raw) => `不明なキーワード「${field}」(${raw})`,
+  fieldError: (raw, message) => `${raw}: ${message}`,
+  and: "かつ",
+  or: "または",
+  not: "以外",
+  needsNumber: (name) => `${name}には数値が必要です。`,
+  badDate: (name) => `${name}は 2024、2024-06、2024-06-15 の形で。`,
+  badYear: (name) => `${name}は4桁の年で (例: 2024)。`,
+  equalityOnly: ":、=、!= を使ってください。",
+  noMatch: (name, value, options) => `「${value}」に一致する${name}がありません${options.length && options.length <= 12 ? ` (${options.join("、")})` : ""}。`,
+  oneOf: (name, values) => `${name}は ${values.join("、")} のいずれか。`,
 };
 
 export interface QuerySpec<T> {
   fields: Record<string, QueryFieldHandler<T>>;
+  /** other spellings: { rarity: "r" } reads rarity:x as r:x */
+  aliases?: Record<string, string>;
   /** free text */
   text: (value: string) => QueryFieldResult<T>;
   /** error and label wording; defaults to QUERY_MESSAGES */
@@ -64,7 +98,7 @@ export interface CompiledQuery<T> {
   errors: string[];
   /** the query as the fields read it; empty for an empty query */
   label: string;
-  /** field names used, lower case */
+  /** field names used, lower case, as typed and as the alias they stand for */
   fields: Set<string>;
 }
 
@@ -186,10 +220,11 @@ export function compileQuery<T>(src: string, spec: QuerySpec<T>): CompiledQuery<
       }
       case "term": {
         if (n.field === null) return spec.text(n.value);
-        const h = spec.fields[n.field];
-        if (!h) { errors.push(msg.unknownField(n.field, n.raw)); return null; }
-        fields.add(n.field);
-        const r = h(n.op, n.value);
+        const name = spec.fields[n.field] ? n.field : spec.aliases?.[n.field];
+        const h = name ? spec.fields[name] : undefined;
+        if (!h || !name) { errors.push(msg.unknownField(n.field, n.raw)); return null; }
+        fields.add(n.field).add(name);
+        const r = h(n.op, n.value, msg);
         if (typeof r === "string") { errors.push(msg.fieldError(n.raw, r)); return null; }
         return r;
       }
