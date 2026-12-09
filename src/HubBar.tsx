@@ -27,11 +27,20 @@ export interface HubMenuItem {
   active?: boolean;
   /** Section icon, shown in the sidebar (`SiteShell sidebar`). */
   icon?: NavIconName;
+  /** A small count or mark after the label (unseen updates); a dot when the sidebar is collapsed. */
+  badge?: ReactNode;
+  /** Names the badge for screen readers ("3 unseen updates"). */
+  badgeLabel?: string;
 }
 
 export interface HubMenuGroup {
   title?: ReactNode;
   items: HubMenuItem[];
+  /**
+   * In the sidebar, the group's title folds it; the choice is kept per browser under this id. A folded group still
+   * shows its active item.
+   */
+  fold?: string;
 }
 
 export interface HubBarProps {
@@ -183,7 +192,10 @@ function MenuDrawer({ game, groups, actions, renderLink, labels }: {
                     <span key={item.href} className="hub-drawer__item">
                       {renderLink({
                         href: item.href, className: 'hub-drawer__link',
-                        'aria-current': item.active ? 'page' : undefined, children: item.label,
+                        'aria-current': item.active ? 'page' : undefined,
+                        children: item.badge !== undefined && item.badge !== null && item.badge !== false
+                          ? <>{item.label} <span className="hub-badge hub-badge--accent hub-menu-badge" aria-label={item.badgeLabel}>{item.badge}</span></>
+                          : item.label,
                       })}
                     </span>
                   ))}

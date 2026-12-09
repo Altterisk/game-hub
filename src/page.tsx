@@ -1,4 +1,4 @@
-import { Fragment, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ParamAdapter } from './filters.js';
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
@@ -14,7 +14,29 @@ export interface LinkProps {
 // The site's router link (react-router <Link to>, next/link); a plain <a> by default.
 export type RenderLink = (props: LinkProps) => ReactNode;
 
-export const plainLink: RenderLink = ({ href, ...rest }) => <a href={href} {...rest} />;
+const LinkBaseContext = createContext('');
+
+/**
+ * A path every same-site link from `plainLink` starts with: `/ja` on the Japanese pages of a site whose languages
+ * live in the address. Router links get it from the router's basename instead.
+ */
+export function LinkBase({ base, children }: { base: string; children: ReactNode }) {
+  return <LinkBaseContext.Provider value={base.replace(/\/$/, '')}>{children}</LinkBaseContext.Provider>;
+}
+
+/** `href` under `base`, for same-site paths only (not `//host`, not already under it). */
+export function withLinkBase(base: string, href: string): string {
+  if (!base || !href.startsWith('/') || href.startsWith('//')) return href;
+  if (href === base || href.startsWith(`${base}/`) || href.startsWith(`${base}?`) || href.startsWith(`${base}#`)) return href;
+  return base + href;
+}
+
+function PlainLink({ href, ...rest }: LinkProps) {
+  const base = useContext(LinkBaseContext);
+  return <a href={withLinkBase(base, href)} {...rest} />;
+}
+
+export const plainLink: RenderLink = (props) => <PlainLink {...props} />;
 
 export interface Crumb {
   label: ReactNode;
@@ -320,20 +342,41 @@ export interface FilterPanelLabels {
   filters: ReactNode;
   show: string;
   hide: string;
+  /** The button that opens `more`; the group names follow it while it is closed. */
+  more: ReactNode;
+  fewer: ReactNode;
+}
+
+export interface FilterPanelMore {
+  /** The less used filter rows. */
+  content: ReactNode;
+  /** Their names, shown on the button while closed ("Position, Division, Artist"). */
+  summary?: ReactNode;
+  /** Filters set inside: the section opens by itself and the count shows on the button. */
+  active?: number;
 }
 
 // Collapsible filter block. phoneOnly: always open from tablet width, toggleable on phones.
-export function FilterPanel({ open, onToggle, activeCount = 0, phoneOnly = true, labels, children, className }: {
+/**
+ * Collapsible filter block. phoneOnly: always open from tablet width, toggleable on phones. `more` puts the less
+ * used rows behind one button, so the list starts on the first screen.
+ */
+export function FilterPanel({ open, onToggle, activeCount = 0, phoneOnly = true, labels, more, children, className }: {
   open: boolean;
   onToggle: () => void;
   activeCount?: number;
   phoneOnly?: boolean;
   labels?: Partial<FilterPanelLabels>;
+  more?: FilterPanelMore;
   children: ReactNode;
   className?: string;
 }) {
-  const t = { filters: 'Filters', show: 'Show filters', hide: 'Hide filters', ...labels };
+  const t = { filters: 'Filters', show: 'Show filters', hide: 'Hide filters', more: 'More filters', fewer: 'Fewer filters', ...labels };
   const bodyId = useId();
+  const moreId = useId();
+  const moreActive = more?.active ?? 0;
+  const [moreOpen, setMoreOpen] = useState(moreActive > 0);
+  useEffect(() => { if (moreActive > 0) setMoreOpen(true); }, [moreActive]);
   return (
     <div className={cx('hub-filter-panel', open && 'hub-filter-panel--open', phoneOnly && 'hub-filter-panel--phone-only', className)}>
       <button
@@ -350,7 +393,20 @@ export function FilterPanel({ open, onToggle, activeCount = 0, phoneOnly = true,
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      <div id={bodyId} className="hub-filter-panel__body">{children}</div>
+      <div id={bodyId} className="hub-filter-panel__body">
+        {children}
+        {more && (
+          <>
+            {moreOpen && <div id={moreId} className="hub-filter-panel__more">{more.content}</div>}
+            <button type="button" className="hub-chip hub-filter-panel__more-toggle" aria-expanded={moreOpen} aria-controls={moreId}
+              onClick={() => setMoreOpen((o) => !o)}>
+              <span>{moreOpen ? t.fewer : t.more}</span>
+              {!moreOpen && more.summary && <span className="hub-filter-panel__more-summary">{more.summary}</span>}
+              {moreActive > 0 && <span className="hub-badge hub-badge--accent">{moreActive}</span>}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -3,11 +3,12 @@ import type { HeadTag } from './meta.js';
 
 const MANAGED = 'data-hub-head';
 /** Static tags (e.g. from prerendered HTML) that a page may need gone. */
-const OPTIONAL = 'link[rel="canonical"], meta[name="robots"], meta[property="og:url"], meta[property="og:image"]';
+const OPTIONAL = 'link[rel="canonical"], link[rel="alternate"][hreflang], meta[name="robots"], meta[property="og:url"], meta[property="og:image"]';
 
 function selectorFor(t: Exclude<HeadTag, { tag: 'title' }>): string {
   if (t.tag === 'script') return `script[${MANAGED}="${t.key}"]`;
   const a = t.attrs;
+  if (a.rel && a.hreflang) return `link[rel="${a.rel}"][hreflang="${a.hreflang}"]`;
   if (a.rel) return `link[rel="${a.rel}"]`;
   if (a.property) return `meta[property="${a.property}"]`;
   return `meta[name="${a.name}"]`;

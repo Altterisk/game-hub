@@ -1,7 +1,7 @@
 export { GAMES, HUB, HUB_URL, getGame, type Game, type GameId, type GameSection } from './games.js';
 export { tokens, gray, accentScale, type AccentScale } from './tokens.js';
 export { HubBar, GameMark, GameIcon, type HubBarProps, type HubBarLabels, type HomeLinkProps, type HubMenuGroup, type HubMenuItem } from './HubBar.js';
-export { HubSidebar, sidebarCollapsed, sidebarInitScript, type HubSidebarLabels } from './sidebar.js';
+export { HubSidebar, sidebarCollapsed, sidebarFolded, sidebarInitScript, type HubSidebarLabels } from './sidebar.js';
 export { NavIcon, NAV_ICONS, NAV_ICON_NAMES, type NavIconName } from './navIcons.js';
 export { EntityPreview, PreviewCard, type EntityPreviewProps } from './preview.js';
 export { SiteSearch, type SearchEntry, type SiteSearchLabels } from './search.js';
@@ -16,9 +16,9 @@ export {
   type ArtSource, type HomeHeroLink, type HomeHeroProps, type SectionTile, type SectionTileArt,
 } from './home.js';
 export {
-  plainLink, Breadcrumbs, MetaChips, MetaChip, PageHeader, Panel, StatRows, StatRow, UrlTabs, TabPanel, tabParam,
+  plainLink, LinkBase, withLinkBase, Breadcrumbs, MetaChips, MetaChip, PageHeader, Panel, StatRows, StatRow, UrlTabs, TabPanel, tabParam,
   EmptyState, LoadState, ListToolbar, FilterPanel, EntityTile,
-  type LinkProps, type RenderLink, type Crumb, type StatItem, type TabItem, type LoadStateLabels, type ListToolbarLabels, type FilterPanelLabels,
+  type LinkProps, type RenderLink, type Crumb, type StatItem, type TabItem, type LoadStateLabels, type ListToolbarLabels, type FilterPanelLabels, type FilterPanelMore,
 } from './page.js';
 export {
   BannerCard, IconPreview, StageCard, RewardGrid, formatChance, WaveNav, LevelControl, ProgressBar, Modal, Lightbox, BackupPanel,
@@ -32,7 +32,7 @@ export {
 } from './shell.js';
 export {
   UnitTile, UnitGrid, InfoBox, ChipSearch,
-  type UnitDensity, type UnitTileProps, type InfoRow, type ChipSearchOption,
+  type UnitDensity, type UnitTileProps, type UnitTier, type InfoRow, type ChipSearchOption,
 } from './units.js';
 export { StoryLines, VoiceLineList, type StoryLineView, type VoiceLineItem, type VoiceLineLabels } from './story.js';
 export {
@@ -53,3 +53,18 @@ export {
   QueryStatus, QuerySyntax, QueryCode, querySuggest, QUERY_STATUS_LABELS,
   type QueryReading, type QueryStatusLabels, type QuerySyntaxRow, type QuerySyntaxLabels, type QuerySuggestOptions,
 } from './queryHelp.js';
+export {
+  SettingsPanel, SettingsButton, SettingRow, motionSetting, volumeSetting, applyMotion, motionInitScript, prefersReducedMotion,
+  useReducedMotion, volumeFor, useVolume,
+  type MotionChoice, type VolumeLevels, type SettingsLabels, type SettingsSection, type SettingsPanelProps,
+} from './settings.js';
+export {
+  FeedbackDialog, sendFeedback, validateFeedback, feedbackCooldown, FEEDBACK_LIMITS,
+  type FeedbackConfig, type FeedbackPayload, type FeedbackResult, type FeedbackKind, type FeedbackLabels,
+} from './feedback.js';
+export { UnitNeighbors, useNeighbors, useListContext, type Neighbors, type UnitNeighborsLabels } from './neighbors.js';
+export {
+  splitLanguagePath, languagePath, languageBase, browserLanguage, savedLanguage, pickLanguage, languageInitScript,
+  languageAlternates, BOT_PATTERN, type LanguageConfig, type LanguagePick,
+} from './lang.js';
+export { LanguageSuggest, type LanguageSuggestLabels } from './langSuggest.js';

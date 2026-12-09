@@ -85,6 +85,29 @@ them.
   banner, stage map), else a unit. Never an empty card or a UI icon as the only picture, never the same picture twice.
   Pictures on the home page are safe for work and come from an allowlist the owner has checked.
 - The shell gets `menu`, so phones open a drawer instead of scrolling the nav row sideways.
+- **The list comes first.** On a list page the first units are on the first screen at 1280px and 390px. A filter
+  panel keeps its two or three most used rows open and passes the rest as `FilterPanel more` (one "More filters"
+  button that names them and opens itself when a filter inside is set). On phones the panel starts closed
+  (`phoneOnly`).
+- **Unit tiles show the art.** A tile's rank shows as `tier` (frame and glow; colours are data constants beside the
+  site's rarity names) only where the art does not already show it. Art with the game's own frame passes a tier with
+  no `frame` or no tier at all. `textOnArt` (portrait) puts the name and one `meta` row on the art; everything else on
+  the face is at most one small control in a top corner. Details that leave the face go to `hint`, the hover card and
+  the unit page, never nowhere.
+- **One Settings panel.** Site-wide choices (language, game text, spoilers, server, translation, sync) are sections of
+  `SiteShell settings`, not controls in the bar's `actions`. The hub adds Motion and, with `sound`, the volume sliders;
+  players read `useVolume('voice' | 'music')` and `useReducedMotion()`.
+- **Feedback** goes through `settings.feedback` (`FeedbackDialog`); the endpoint comes from the build environment, and
+  with none the button does not show. Limits are in `FEEDBACK_LIMITS`, mirrored by the endpoint.
+- A unit page reached from a list shows `UnitNeighbors` (previous, next, back to the same filtered list and scroll);
+  the list calls `useListContext` with the ids it shows.
+- The updates page has one name on every site ("What's new"), and its menu item carries `badge` from
+  `seenStore.useUnseenCount`. A long sidebar folds its Tools group (`HubMenuGroup fold`).
+- **Languages live in the address.** The default language has no prefix, every other one does (`/ja/units/1`):
+  `splitLanguagePath`, `languagePath`, `languageBase` for the router basename, `LinkBase` so game-hub's plain links
+  get the same prefix. Order: address → saved choice → the browser's languages → default; `languageInitScript` in
+  `<head>` applies it before the first paint and never redirects crawlers. Each page carries `languageAlternates`
+  (hreflang). `LanguageSuggest` offers the browser's language once; the IP country never picks a language.
 - A missing prop or a generic component is added to game-hub and released, then used. It is not built in the site.
 - Text reaches hub components through props or `labels`; hub components carry no site copy.
 

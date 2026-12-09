@@ -1,5 +1,5 @@
 import {
-  Component, createElement, useEffect, useId, useLayoutEffect, useRef, useState,
+  Component, Fragment, createElement, useEffect, useId, useLayoutEffect, useRef, useState,
   type ComponentType, type CSSProperties, type ErrorInfo, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -9,6 +9,8 @@ import { HubFooter, type HubFooterProps } from './HubFooter.js';
 import { EmptyState, plainLink, type LinkProps, type RenderLink } from './page.js';
 import { HubSidebar, type HubSidebarLabels } from './sidebar.js';
 import { SiteSearch, type SearchEntry, type SiteSearchLabels } from './search.js';
+import { SettingsButton, type SettingsPanelProps } from './settings.js';
+import type { FeedbackConfig } from './feedback.js';
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -204,19 +206,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { error: Error 
   }
 }
 
-export function NotFound({ title = 'Page not found', hint = 'The link may be old, or the page has moved.', homeHref = '/', homeLabel = 'Go to the home page', renderLink = plainLink }: {
+export function NotFound({ title = 'Page not found', hint = 'The link may be old, or the page has moved.', homeHref = '/', homeLabel = 'Go to the home page', links = [], renderLink = plainLink }: {
   title?: ReactNode;
   hint?: ReactNode;
   homeHref?: string;
   homeLabel?: ReactNode;
+  /** More ways back after the home link: the site's main lists. */
+  links?: readonly { href: string; label: ReactNode }[];
   renderLink?: RenderLink;
 }) {
+  const home = renderLink({ href: homeHref, className: 'hub-btn hub-btn--primary', children: homeLabel });
   return (
     <EmptyState
       className="hub-not-found"
       title={title}
       hint={hint}
-      action={renderLink({ href: homeHref, className: 'hub-btn', children: homeLabel })}
+      action={links.length ? (
+        <div className="hub-not-found__links">
+          {home}
+          {links.map((l) => <Fragment key={l.href}>{renderLink({ href: l.href, className: 'hub-btn', children: l.label })}</Fragment>)}
+        </div>
+      ) : renderLink({ href: homeHref, className: 'hub-btn', children: homeLabel })}
     />
   );
 }
@@ -367,14 +377,26 @@ export interface SiteShellProps {
     /** Extra entries for the typed text, listed first; may return a promise. */
     suggest?: (text: string) => SearchEntry[] | Promise<SearchEntry[]>;
   };
+  /**
+   * A gear in the bar (in the drawer on phones) that opens one Settings panel: the site's own sections, then the
+   * hub's motion and sound, then feedback when `feedback` is given. Site-wide choices belong here, not in `actions`.
+   */
+  settings?: {
+    panel?: Omit<SettingsPanelProps, 'open' | 'onClose' | 'onFeedback'>;
+    feedback?: FeedbackConfig;
+    label?: string;
+  };
   children: ReactNode;
 }
 
 /** Bar, skip link, `<main>` with an error boundary, footer: the whole frame of a site page. */
 export function SiteShell({
   game, nav, actions, logo, renderHomeLink, homeHref, barLabels, menu, renderLink, footer, resetKey, errorLabels,
-  skipLabel = 'Skip to content', scrollTop, contained = true, contentWidth, belowBar, sidebar, search, children,
+  skipLabel = 'Skip to content', scrollTop, contained = true, contentWidth, belowBar, sidebar, search, settings, children,
 }: SiteShellProps) {
+  const barActions = settings
+    ? <>{actions}<SettingsButton label={settings.label} panel={settings.panel ?? {}} feedback={settings.feedback} /></>
+    : actions;
   const side = Boolean(sidebar && menu?.length);
   const main = (
     <main id="hub-main" className="hub-shell__main" tabIndex={-1}>
@@ -388,7 +410,7 @@ export function SiteShell({
   return (
     <div className={side ? 'hub-shell hub-shell--side' : 'hub-shell'} data-game={game}>
       <a className="hub-skip" href="#hub-main">{skipLabel}</a>
-      <HubBar game={game} nav={nav} actions={actions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
+      <HubBar game={game} nav={nav} actions={barActions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
         labels={barLabels} menu={menu} renderLink={renderLink}
         search={search && <SiteSearch load={search.load} navigate={search.navigate} labels={search.labels} suggest={search.suggest} />} />
       {belowBar}

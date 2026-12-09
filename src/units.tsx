@@ -26,13 +26,39 @@ export interface UnitTileProps {
   renderLink?: RenderLink;
   labels?: { owned?: string };
   className?: string;
+  /**
+   * The unit's rank drawn as a frame around the art, with a glow in its colour behind the picture. Colours come from
+   * the site's data constants. Leave `frame` out for art that already carries the game's own frame: then only the
+   * glow shows.
+   */
+  tier?: UnitTier;
+  /** Portrait density: the name and `meta` sit on the art, so the picture fills the card. */
+  textOnArt?: boolean;
+  /** Portrait density: the art's aspect ratio as CSS (`'3 / 4'`); defaults to square. */
+  artRatio?: string;
+  /** One short row of small icons or marks under the title (element, role, stars). */
+  meta?: ReactNode;
+  /** Tooltip for the whole tile: details that are not on its face. */
+  hint?: string;
+}
+
+export interface UnitTier {
+  /** CSS background for the 2px frame: a colour or a gradient. */
+  frame?: string;
+  /** The glow colour behind and around the art. */
+  glow: string;
+  /** 0 to 1; rarer units glow more. Defaults to 0.3. */
+  strength?: number;
+  /** A slowly turning frame for the top tier; still when motion is reduced. */
+  shine?: boolean;
 }
 
 // One unit card at three densities: row for long catalogues, portrait for art-first rosters, icon for compact grids.
 export function UnitTile({
   density = 'row', href, art, title, subtitle, id, start, end, corner, badges, owned, accent, active,
-  renderLink = plainLink, labels, className,
+  renderLink = plainLink, labels, className, tier, textOnArt, artRatio, meta, hint,
 }: UnitTileProps) {
+  const onArt = Boolean(textOnArt) && density === 'portrait';
   const ownedMark = owned ? <span className="hub-unit-tile__owned" title={labels?.owned ?? 'Owned'}>✓</span> : null;
   const overlays = (
     <>
@@ -51,6 +77,7 @@ export function UnitTile({
             {id !== undefined && <span className="hub-unit-tile__id">{id}</span>}
           </span>
           {subtitle && <span className="hub-unit-tile__subtitle">{subtitle}</span>}
+          {meta && <span className="hub-unit-tile__meta">{meta}</span>}
           {badges && <span className="hub-unit-tile__badges">{badges}</span>}
         </span>
       </>
@@ -60,7 +87,8 @@ export function UnitTile({
         <span className="hub-unit-tile__art">{art}{overlays}</span>
         <span className="hub-unit-tile__text">
           <span className="hub-unit-tile__title">{title}</span>
-          {density === 'portrait' && <span className="hub-unit-tile__subtitle">{subtitle}</span>}
+          {density === 'portrait' && (subtitle || !onArt) && <span className="hub-unit-tile__subtitle">{subtitle}</span>}
+          {density === 'portrait' && meta && <span className="hub-unit-tile__meta">{meta}</span>}
           {density === 'portrait' && (badges || id !== undefined) && (
             <span className="hub-unit-tile__foot">
               {badges && <span className="hub-unit-tile__badges">{badges}</span>}
@@ -70,11 +98,24 @@ export function UnitTile({
         </span>
       </>
     );
-  const cls = cx('hub-unit-tile', `hub-unit-tile--${density}`, active && 'hub-unit-tile--active', owned && 'hub-unit-tile--owned', className);
-  const style = accent ? ({ '--hub-unit-tile-accent': accent } as CSSProperties) : undefined;
+  const cls = cx(
+    'hub-unit-tile', `hub-unit-tile--${density}`, active && 'hub-unit-tile--active', owned && 'hub-unit-tile--owned',
+    tier && 'hub-unit-tile--tiered', tier?.shine && tier.frame && 'hub-unit-tile--shine', onArt && 'hub-unit-tile--text-on-art',
+    className,
+  );
+  const vars: Record<string, string> = {};
+  if (accent) vars['--hub-unit-tile-accent'] = accent;
+  if (tier) {
+    if (tier.frame) vars['--hub-unit-tile-frame'] = tier.frame;
+    else vars['--hub-unit-tile-frame-width'] = '0px';
+    vars['--hub-unit-tile-glow'] = tier.glow;
+    vars['--hub-unit-tile-strength'] = String(Math.min(1, Math.max(0, tier.strength ?? 0.3)));
+  }
+  if (artRatio && density === 'portrait') vars['--hub-unit-tile-ratio'] = artRatio;
+  const style = Object.keys(vars).length ? (vars as CSSProperties) : undefined;
   const box = <span className="hub-unit-tile__box" style={style}>{body}</span>;
-  if (!href) return <div className={cls}>{box}</div>;
-  return <Fragment>{renderLink({ href, className: cls, children: box })}</Fragment>;
+  if (!href) return <div className={cls} title={hint}>{box}</div>;
+  return <Fragment>{renderLink({ href, className: cls, title: hint, children: box })}</Fragment>;
 }
 
 export function UnitGrid({ density = 'row', children, className }: { density?: UnitDensity; children: ReactNode; className?: string }) {
