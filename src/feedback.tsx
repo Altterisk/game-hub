@@ -156,7 +156,7 @@ const DEFAULT_LABELS: FeedbackLabels = {
   rate: (s) => (s ? `Too many messages right now. Try again in about ${Math.ceil(s / 60)} minutes.` : 'Too many messages right now. Try again later.'),
   network: 'It could not be sent. Check the connection and try again.',
   server: 'It could not be sent. Try again later.',
-  privacy: 'The page you are on is sent with it; nothing else about you is.',
+  privacy: 'Sent with it: the page you are on, the site version, your browser and country. Your IP address is not stored.',
 };
 
 type Status =

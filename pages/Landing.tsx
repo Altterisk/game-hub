@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { FeedbackDialog, type FeedbackConfig } from '../src/feedback';
 import { GAMES, HUB } from '../src/games';
 import { GameIcon, HubBar } from '../src/HubBar';
 import { HubFooter } from '../src/HubFooter';
@@ -5,7 +7,15 @@ import { HubFooter } from '../src/HubFooter';
 export const HUB_DESCRIPTION =
   'Fan-made databases and tools for Millennium War Aigis, Last Origin, Make Drama and Taimanin RPGX.';
 
-export function Landing() {
+const FEEDBACK_LABELS = {
+  messageHint: 'A bug, a wrong number, or a game you would like covered. No account needed.',
+};
+
+// The prerendered page has no endpoint; the button appears once the browser has one.
+export function Landing({ feedback }: { feedback?: FeedbackConfig }) {
+  const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => setReady(true), []);
   return (
     <>
       <HubBar
@@ -53,6 +63,13 @@ export function Landing() {
             Support on Ko-fi
           </a>
         </aside>
+        {ready && feedback && (
+          <aside className="hub-panel landing__support">
+            <span className="hub-muted">Found a bug, or missing a game?</span>
+            <button type="button" className="hub-btn" onClick={() => setOpen(true)}>Send feedback</button>
+            <FeedbackDialog {...feedback} labels={{ ...FEEDBACK_LABELS, ...feedback.labels }} open={open} onClose={() => setOpen(false)} />
+          </aside>
+        )}
       </main>
       <HubFooter game="hub" note={<a href="/privacy">Privacy</a>} />
     </>

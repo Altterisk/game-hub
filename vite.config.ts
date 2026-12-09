@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -8,7 +9,10 @@ import { HUB_URL } from './src/games';
 import { Landing } from './pages/Landing';
 import { HUB_TAGS } from './pages/hubMeta';
 
+const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string };
+
 export default defineConfig({
+  define: { __HUB_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     prerenderPlugin({
