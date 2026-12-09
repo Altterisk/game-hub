@@ -5,10 +5,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TierBoard } from '../src/tierBoard';
 import {
   addTierRow, defaultTierRows, moveTierItem, placedTierItems, removeTierRow, sanitizeTierRows, shiftTierRow,
-  TIER_COLORS, updateTierRow, type TierRow,
+  TIER_COLORS, TIER_LABEL_MAX, parseTierLabel, tierLabelText, updateTierRow, type TierRow,
 } from '../src/tiers';
 
 afterEach(cleanup);
+
+describe('tier label markup', () => {
+  it('reads bold, italic, strike and underline, nested', () => {
+    expect(parseTierLabel('**S** tier')).toEqual([{ bold: true, text: 'S' }, { text: ' tier' }]);
+    expect(parseTierLabel('*a **b** c*')).toEqual([
+      { italic: true, text: 'a ' }, { italic: true, bold: true, text: 'b' }, { italic: true, text: ' c' },
+    ]);
+    expect(parseTierLabel('~~old~~ __new__')).toEqual([{ strike: true, text: 'old' }, { text: ' ' }, { underline: true, text: 'new' }]);
+  });
+
+  it('keeps a marker with no partner as text', () => {
+    expect(parseTierLabel('5* units')).toEqual([{ text: '5* units' }]);
+    expect(parseTierLabel('****')).toEqual([{ text: '****' }]);
+    expect(tierLabelText('**Must** pull')).toBe('Must pull');
+  });
+});
 
 const rows = (): TierRow[] => [
   { id: 's', label: 'S', color: TIER_COLORS[0], items: ['a', 'b'] },
@@ -44,8 +60,8 @@ describe('tier list helpers', () => {
     const added = addTierRow(rows(), 'B');
     expect(added).toHaveLength(3);
     expect(added[2].color).toBe(TIER_COLORS[2]);
-    const renamed = updateTierRow(added, 's', { label: 'x'.repeat(40), color: '#000000' });
-    expect(renamed[0].label).toHaveLength(24);
+    const renamed = updateTierRow(added, 's', { label: 'x'.repeat(60), color: '#000000' });
+    expect(renamed[0].label).toHaveLength(TIER_LABEL_MAX);
     expect(renamed[0].color).toBe('#000000');
     expect(shiftTierRow(added, 'a', -1).map((r) => r.id)).toEqual(['a', 's', added[2].id]);
     expect(shiftTierRow(added, 's', -1).map((r) => r.id)).toEqual(['s', 'a', added[2].id]);
@@ -90,6 +106,18 @@ describe('TierBoard', () => {
     expect(itemsIn(zoneOf('A'))).toEqual(['c']);
     expect(screen.getByRole('button', { name: /Unranked/ }).textContent).toContain('2');
     expect(screen.queryByRole('button', { name: 'Edit tiers' })).toBeNull();
+  });
+
+  it('formats tier names and the B button wraps the selection', () => {
+    render(<Board edit />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit tiers' }));
+    const name = screen.getAllByRole('textbox', { name: 'Tier name' })[0] as HTMLInputElement;
+    name.setSelectionRange(0, 1);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bold' })[0]);
+    expect(name.value).toBe('**S**');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    const label = screen.getByRole('button', { name: 'S' });
+    expect(label.querySelector('.is-bold')?.textContent).toBe('S');
   });
 
   it('showNames prints each label under the item', () => {

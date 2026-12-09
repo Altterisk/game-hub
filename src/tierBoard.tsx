@@ -1,8 +1,62 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { addTierRow, removeTierRow, shiftTierRow, TIER_LABEL_MAX, updateTierRow, type TierRow } from './tiers.js';
+import {
+  addTierRow, parseTierLabel, removeTierRow, shiftTierRow, TIER_LABEL_MARKS, TIER_LABEL_MAX, tierLabelText, updateTierRow,
+  type TierLabelStyle, type TierRow,
+} from './tiers.js';
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+const HANGUL = /\p{Script=Hangul}/u;
+
+// Full size; a smaller size if a word or the third line does not fit; then words may break.
+function TierLabel({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState(0);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useIsoLayoutEffect(() => setFit(0), [text, width]);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || fit >= 2) return;
+    const lines = el.getBoundingClientRect().height / (parseFloat(getComputedStyle(el).lineHeight) || 1);
+    if (el.scrollWidth > el.clientWidth + 1 || (fit === 0 && lines > 2.5)) setFit(fit + 1);
+  });
+  return (
+    <span ref={ref} className={cx('hub-tier-board__label-text', fit > 0 && 'is-small', fit > 1 && 'is-break',
+      HANGUL.test(text) && 'is-keep')}>
+      {parseTierLabel(text).map((p, i) => (
+        <span key={i} className={cx(p.bold && 'is-bold', p.italic && 'is-italic', p.strike && 'is-strike',
+          p.underline && 'is-underline')}>{p.text}</span>
+      ))}
+    </span>
+  );
+}
+
+// Wraps the selection (or the whole name) in a marker, or unwraps it if it already has one.
+function toggleMark(input: HTMLInputElement, mark: string): { value: string; start: number; end: number } {
+  const { value } = input;
+  let start = input.selectionStart ?? 0;
+  let end = input.selectionEnd ?? 0;
+  if (start === end) {
+    start = 0;
+    end = value.length;
+  }
+  const k = mark.length;
+  if (value.slice(start - k, start) === mark && value.slice(end, end + k) === mark) {
+    return { value: value.slice(0, start - k) + value.slice(start, end) + value.slice(end + k), start: start - k, end: end - k };
+  }
+  if (value.slice(start, start + k) === mark && value.slice(end - k, end) === mark && end - start > 2 * k) {
+    return { value: value.slice(0, start) + value.slice(start + k, end - k) + value.slice(end), start, end: end - 2 * k };
+  }
+  return { value: value.slice(0, start) + mark + value.slice(start, end) + mark + value.slice(end), start: start + k, end: end + k };
+}
 
 export interface TierBoardLabels {
   hint: string;
@@ -19,6 +73,11 @@ export interface TierBoardLabels {
   removeConfirm: (row: string, count: number) => string;
   selected: (item: string) => string;
   moveHere: (row: string) => string;
+  format: string;
+  bold: string;
+  italic: string;
+  strike: string;
+  underline: string;
 }
 
 const DEFAULT_LABELS: TierBoardLabels = {
@@ -36,7 +95,17 @@ const DEFAULT_LABELS: TierBoardLabels = {
   removeConfirm: (row, count) => `Remove ${row || 'this tier'}? Its ${count} units go back to Unranked.`,
   selected: (item) => `${item} selected. Choose a tier, or a unit to place it before.`,
   moveHere: (row) => `Move here: ${row}`,
+  format: 'Format',
+  bold: 'Bold',
+  italic: 'Italic',
+  strike: 'Strikethrough',
+  underline: 'Underline',
 };
+
+const MARK_GLYPH: Record<keyof TierLabelStyle, string> = { bold: 'B', italic: 'I', strike: 'S', underline: 'U' };
+// Button order; TIER_LABEL_MARKS is ordered for parsing.
+const MARK_BUTTONS = (['bold', 'italic', 'underline', 'strike'] as const)
+  .map((key) => [TIER_LABEL_MARKS.find(([, k]) => k === key)![0], key] as const);
 
 export interface TierBoardProps {
   rows: TierRow[];
@@ -217,8 +286,20 @@ export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsCha
   };
 
   const setRows = (next: TierRow[]) => onRowsChange?.(next);
+  const nameRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const format = (row: TierRow, mark: string) => {
+    const input = nameRefs.current[row.id];
+    if (!input) return;
+    const next = toggleMark(input, mark);
+    if (next.value.length > TIER_LABEL_MAX) return;
+    setRows(updateTierRow(rows, row.id, { label: next.value }));
+    requestAnimationFrame(() => {
+      input.focus();
+      input.setSelectionRange(next.start, next.end);
+    });
+  };
   const remove = (row: TierRow) => {
-    if (!row.items.length || window.confirm(l.removeConfirm(row.label, row.items.length))) setRows(removeTierRow(rows, row.id));
+    if (!row.items.length || window.confirm(l.removeConfirm(tierLabelText(row.label), row.items.length))) setRows(removeTierRow(rows, row.id));
   };
 
   return (
@@ -245,8 +326,15 @@ export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsCha
                 <input type="color" className="hub-tier-board__color" value={row.color} aria-label={l.rowColor}
                   onChange={(e) => setRows(updateTierRow(rows, row.id, { color: e.target.value }))} />
                 <input type="text" className="hub-input hub-tier-board__name" value={row.label} maxLength={TIER_LABEL_MAX}
-                  aria-label={l.rowName} placeholder={l.rowName}
+                  aria-label={l.rowName} placeholder={l.rowName} ref={(el) => { nameRefs.current[row.id] = el; }}
                   onChange={(e) => setRows(updateTierRow(rows, row.id, { label: e.target.value }))} />
+                <span className="hub-tier-board__marks" role="group" aria-label={l.format}>
+                  {MARK_BUTTONS.map(([mark, key]) => (
+                    <button key={key} type="button" className={cx('hub-btn hub-btn--sm hub-btn--ghost', `is-${key}`)}
+                      aria-label={l[key]} title={`${l[key]} (${mark}…${mark})`}
+                      onMouseDown={(e) => e.preventDefault()} onClick={() => format(row, mark)}>{MARK_GLYPH[key]}</button>
+                  ))}
+                </span>
                 <button type="button" className="hub-btn hub-btn--sm hub-btn--ghost" aria-label={l.moveUp} title={l.moveUp}
                   disabled={i === 0} onClick={() => setRows(shiftTierRow(rows, row.id, -1))}>↑</button>
                 <button type="button" className="hub-btn hub-btn--sm hub-btn--ghost" aria-label={l.moveDown} title={l.moveDown}
@@ -256,8 +344,8 @@ export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsCha
               </div>
             ) : (
               <button type="button" className="hub-tier-board__label" style={{ background: row.color }}
-                aria-label={selected ? l.moveHere(row.label) : row.label} onClick={() => moveSelected(row.id)}>
-                {row.label}
+                aria-label={selected ? l.moveHere(tierLabelText(row.label)) : tierLabelText(row.label)} onClick={() => moveSelected(row.id)}>
+                <TierLabel text={row.label} />
               </button>
             )}
             <div className={cx('hub-tier-board__zone', over?.row === row.id && !row.items.some((x) => x !== drag?.id) && 'is-drop-empty')}>

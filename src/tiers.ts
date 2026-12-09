@@ -7,9 +7,59 @@ export interface TierRow {
 
 export const TIER_COLORS = ['#e8676b', '#ec9a5b', '#e8c95e', '#a3d265', '#62c2b8', '#6fa3e8', '#9d8ae6', '#d77fc0', '#8a93a3'] as const;
 
-export const TIER_LABEL_MAX = 24;
+export const TIER_LABEL_MAX = 40;
 
 let seq = 0;
+export interface TierLabelStyle {
+  bold?: boolean;
+  italic?: boolean;
+  strike?: boolean;
+  underline?: boolean;
+}
+
+export type TierLabelPart = TierLabelStyle & { text: string };
+
+/** The markers a tier name may use, longest first so `**` wins over `*`. */
+export const TIER_LABEL_MARKS = [['**', 'bold'], ['~~', 'strike'], ['__', 'underline'], ['*', 'italic']] as const;
+
+/** Splits `**bold**`, `*italic*`, `~~strike~~` and `__underline__`; a marker with no partner stays text. */
+export function parseTierLabel(text: string): TierLabelPart[] {
+  const parts: TierLabelPart[] = [];
+  const on: TierLabelStyle = {};
+  let buf = '';
+  const flush = () => {
+    if (buf) parts.push({ ...on, text: buf });
+    buf = '';
+  };
+  for (let i = 0; i < text.length;) {
+    const mark = TIER_LABEL_MARKS.find(([m]) => text.startsWith(m, i));
+    if (mark) {
+      const [m, key] = mark;
+      if (on[key]) {
+        flush();
+        delete on[key];
+        i += m.length;
+        continue;
+      }
+      if (text.indexOf(m, i + m.length) > i + m.length) {
+        flush();
+        on[key] = true;
+        i += m.length;
+        continue;
+      }
+    }
+    buf += text[i];
+    i += 1;
+  }
+  flush();
+  return parts;
+}
+
+/** The name without its markers. */
+export function tierLabelText(text: string): string {
+  return parseTierLabel(text).map((p) => p.text).join('');
+}
+
 export function newTierRowId(): string {
   seq += 1;
   return `r${Date.now().toString(36)}${seq.toString(36)}`;

@@ -1,4 +1,5 @@
 import { tokens } from './tokens.js';
+import { parseTierLabel, type TierLabelPart, type TierLabelStyle } from './tiers.js';
 
 export interface TierImageItem {
   src: string | null;
@@ -38,18 +39,126 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function wrapLines(g: CanvasRenderingContext2D, text: string, width: number, max: number): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (const ch of [...text]) {
-    if (g.measureText(line + ch).width > width && line) {
-      out.push(line);
-      line = ch.trimStart();
-      if (out.length === max) break;
-    } else line += ch;
+// Han and kana break between any two characters; everything else breaks at spaces.
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const CJK_EDGE = /(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])|(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/u;
+const LABEL_SIZE = 28;
+const LABEL_SMALL = 18;
+
+type Tok = { text: string; style: TierLabelStyle };
+type Word = { toks: Tok[]; space: boolean; cjk: boolean };
+type Line = { words: Word[]; width: number };
+
+const fontOf = (style: TierLabelStyle, size: number, family: string, weight: number) =>
+  `${style.italic ? 'italic ' : ''}${style.bold ? 800 : weight} ${size}px ${family}`;
+
+// The pieces a line may break between, each keeping its parts' styles.
+function toWords(parts: TierLabelPart[]): Word[] {
+  const out: Word[] = [];
+  let space = false;
+  let cur: Word | null = null;
+  for (const part of parts) {
+    for (const piece of part.text.split(/(\s+)/)) {
+      if (!piece) continue;
+      if (/^\s+$/.test(piece)) {
+        space = true;
+        cur = null;
+        continue;
+      }
+      for (const chunk of piece.split(CJK_EDGE).filter(Boolean)) {
+        const cjk = CJK.test(chunk);
+        if (!cur || space || cjk || cur.cjk) {
+          cur = { toks: [], space, cjk };
+          out.push(cur);
+          space = false;
+        }
+        cur.toks.push({ text: chunk, style: part });
+      }
+    }
   }
-  if (out.length < max && line) out.push(line);
   return out;
+}
+
+interface Pen {
+  g: CanvasRenderingContext2D;
+  size: number;
+  family: string;
+  weight: number;
+}
+
+function measure({ g, size, family, weight }: Pen, toks: Tok[]): number {
+  return toks.reduce((n, t) => {
+    g.font = fontOf(t.style, size, family, weight);
+    return n + g.measureText(t.text).width;
+  }, 0);
+}
+
+function spaceWidth({ g, size, family, weight }: Pen): number {
+  g.font = fontOf({}, size, family, weight);
+  return g.measureText(' ').width;
+}
+
+// Fills lines word by word; a word wider than the line is cut into characters only when `cut` allows, else null.
+function layout(pen: Pen, words: Word[], width: number, cut: boolean): Line[] | null {
+  const lines: Line[] = [];
+  const space = spaceWidth(pen);
+  let line: Line = { words: [], width: 0 };
+  const queue = [...words];
+  while (queue.length) {
+    const word = queue.shift()!;
+    const w = measure(pen, word.toks);
+    if (w > width && word.toks.reduce((n, t) => n + [...t.text].length, 0) > 1) {
+      if (!cut) return null;
+      const chars = word.toks.flatMap((t) => [...t.text].map((ch) => ({ text: ch, style: t.style })));
+      queue.unshift(...chars.map((t, k) => ({ toks: [t], space: k === 0 && word.space, cjk: true })));
+      continue;
+    }
+    const gap = line.words.length && word.space ? space : 0;
+    if (line.words.length && line.width + gap + w > width) {
+      lines.push(line);
+      line = { words: [{ ...word, space: false }], width: w };
+    } else {
+      line.words.push(word);
+      line.width += gap + w;
+    }
+  }
+  if (line.words.length) lines.push(line);
+  return lines;
+}
+
+// Full size; the smaller size if a word or a third line does not fit; then words may break.
+function fitLabel(g: CanvasRenderingContext2D, text: string, family: string, width: number): { pen: Pen; lines: Line[] } {
+  const words = toWords(parseTierLabel(text));
+  const full = { g, size: LABEL_SIZE, family, weight: 500 };
+  const big = layout(full, words, width, false);
+  if (big && big.length <= 2) return { pen: full, lines: big };
+  const small = { ...full, size: LABEL_SMALL };
+  return { pen: small, lines: layout(small, words, width, false) ?? layout(small, words, width, true)! };
+}
+
+function drawLine(pen: Pen, line: Line, cx: number, y: number): void {
+  const { g, size, family, weight } = pen;
+  const space = spaceWidth(pen);
+  const thick = Math.max(1, size / 16);
+  let x = cx - line.width / 2;
+  g.textAlign = 'left';
+  line.words.forEach((word, i) => {
+    if (i > 0 && word.space) x += space;
+    for (const t of word.toks) {
+      g.font = fontOf(t.style, size, family, weight);
+      const w = g.measureText(t.text).width;
+      g.fillText(t.text, x, y);
+      if (t.style.strike) g.fillRect(x, y - size * 0.06, w, thick);
+      if (t.style.underline) g.fillRect(x, y + size * 0.42, w, thick);
+      x += w;
+    }
+  });
+}
+
+// A plain name over at most `max` lines.
+function nameLines(g: CanvasRenderingContext2D, text: string, family: string, width: number, max: number): { pen: Pen; lines: Line[] } {
+  const pen = { g, size: 11, family, weight: 400 };
+  return { pen, lines: (layout(pen, toWords([{ text }]), width, true) ?? []).slice(0, max) };
 }
 
 function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, s: number): void {
@@ -69,9 +178,13 @@ export async function tierListImage({ title, footer, rows, size = 80, perLine = 
   const cell = size + (names ? NAME_H : 0);
   const line = Math.max(1, Math.min(perLine, Math.max(MIN_LINE, ...rows.map((r) => r.items.length))));
   const width = PAD * 2 + LABEL_W + GAP + line * size + (line - 1) * GAP + GAP * 2;
-  const heights = rows.map((r) => {
+  const measurer = document.createElement('canvas').getContext('2d');
+  if (!measurer) return null;
+  const labels = rows.map((r) => fitLabel(measurer, r.label, font, LABEL_W - 12));
+  const heights = rows.map((r, i) => {
     const lines = Math.max(1, Math.ceil(r.items.length / line));
-    return lines * cell + (lines - 1) * GAP + GAP * 2;
+    const label = labels[i].lines.length * labels[i].pen.size * 1.2 + 16;
+    return Math.max(lines * cell + (lines - 1) * GAP + GAP * 2, label);
   });
   const top = title ? PAD + 40 : PAD;
   const bottom = footer ? PAD + 22 : PAD;
@@ -102,12 +215,9 @@ export async function tierListImage({ title, footer, rows, size = 80, perLine = 
     g.fillStyle = row.color;
     g.fillRect(PAD, y, LABEL_W, h);
     g.fillStyle = c.bg;
-    g.textAlign = 'center';
-    const labelSize = row.label.length > 3 ? 16 : 28;
-    g.font = `bold ${labelSize}px ${font}`;
-    const lines = wrapLines(g, row.label, LABEL_W - 12, Math.max(1, Math.floor(h / (labelSize * 1.2))));
-    lines.forEach((t, i) => g.fillText(t, PAD + LABEL_W / 2, y + h / 2 + (i - (lines.length - 1) / 2) * labelSize * 1.2));
-    g.textAlign = 'left';
+    const { pen, lines } = labels[ri];
+    const label = { ...pen, g };
+    lines.forEach((l, i) => drawLine(label, l, PAD + LABEL_W / 2, y + h / 2 + (i - (lines.length - 1) / 2) * pen.size * 1.2));
 
     row.items.forEach((item, i) => {
       const x = PAD + LABEL_W + GAP * 2 + (i % line) * (size + GAP);
@@ -121,18 +231,13 @@ export async function tierListImage({ title, footer, rows, size = 80, perLine = 
         g.fillStyle = c.surfaceRaised;
         g.fillRect(x, iy, size, size);
         g.fillStyle = c.textMuted;
-        g.font = `11px ${font}`;
-        g.textAlign = 'center';
-        const name = wrapLines(g, item.label, size - 8, 3);
-        name.forEach((t, k) => g.fillText(t, x + size / 2, iy + size / 2 + (k - (name.length - 1) / 2) * 13));
-        g.textAlign = 'left';
+        const { pen, lines: name } = nameLines(g, item.label, font, size - 8, 3);
+        name.forEach((l, k) => drawLine(pen, l, x + size / 2, iy + size / 2 + (k - (name.length - 1) / 2) * 13));
       }
       if (names) {
         g.fillStyle = c.textMuted;
-        g.font = `11px ${font}`;
-        g.textAlign = 'center';
-        wrapLines(g, item.label, size, 2).forEach((t, k) => g.fillText(t, x + size / 2, iy + size + 8 + k * 13));
-        g.textAlign = 'left';
+        const { pen, lines: name } = nameLines(g, item.label, font, size, 2);
+        name.forEach((l, k) => drawLine(pen, l, x + size / 2, iy + size + 8 + k * 13));
       }
     });
     y += h + 1;
