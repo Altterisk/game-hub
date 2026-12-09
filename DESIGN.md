@@ -97,7 +97,7 @@ them.
 - A tier list is `TierBoard` over `TierRow[]` (`moveTierItem` and the row helpers keep it consistent, `sanitizeTierRows` on
   load and import): drag works with a mouse at once and on touch after a short press, and tapping a unit then a tier
   does the same for phones and keyboards. The site supplies the pool (already filtered), each unit's picture and name,
-  and saves the rows; `tierListImage` draws the PNG.
+  and saves the rows; `tierListImage` draws the PNG. `showNames` (and `names` on the image) prints the names under the pictures.
 - **One Settings panel.** Site-wide choices (language, game text, spoilers, server, translation, sync) are sections of
   `SiteShell settings`, not controls in the bar's `actions`. The hub adds Motion and, with `sound`, the volume sliders;
   players read `useVolume('voice' | 'music')` and `useReducedMotion()`.

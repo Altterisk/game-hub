@@ -47,6 +47,8 @@ export interface TierBoardProps {
   onMove: (id: string, row: string | null, index: number) => void;
   onRowsChange?: (rows: TierRow[]) => void;
   poolTools?: ReactNode;
+  // Prints itemLabel under each item.
+  showNames?: boolean;
   labels?: Partial<TierBoardLabels>;
   className?: string;
 }
@@ -73,7 +75,7 @@ function targetAt(root: HTMLElement | null, x: number, y: number, dragged: strin
   return { row, index: items.length };
 }
 
-export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsChange, poolTools, labels, className }: TierBoardProps) {
+export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsChange, poolTools, showNames, labels, className }: TierBoardProps) {
   const l = { ...DEFAULT_LABELS, ...labels };
   const rootRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -206,7 +208,9 @@ export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsCha
           onPointerDown={(e) => startPointer(e, id)}
           onClick={() => clickItem(id, row)}
           onContextMenu={(e) => e.preventDefault()}>
-          {renderItem(id)}
+          {showNames
+            ? <><span className="hub-tier-board__art">{renderItem(id)}</span><span className="hub-tier-board__caption">{itemLabel(id)}</span></>
+            : renderItem(id)}
         </button>
       );
     });
@@ -218,7 +222,7 @@ export function TierBoard({ rows, pool, renderItem, itemLabel, onMove, onRowsCha
   };
 
   return (
-    <div ref={rootRef} className={cx('hub-tier-board', editing && 'hub-tier-board--editing', drag && 'is-dragging', className)}
+    <div ref={rootRef} className={cx('hub-tier-board', showNames && 'hub-tier-board--names', editing && 'hub-tier-board--editing', drag && 'is-dragging', className)}
       onKeyDown={(e) => { if (e.key === 'Escape') setSelected(null); }}>
       <div className="hub-tier-board__bar">
         <p className="hub-tier-board__hint">{l.hint}</p>

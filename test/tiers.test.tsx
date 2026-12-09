@@ -69,14 +69,14 @@ describe('tier list helpers', () => {
   });
 });
 
-function Board({ edit = false }: { edit?: boolean }) {
+function Board({ edit = false, names = false }: { edit?: boolean; names?: boolean }) {
   const [state, setState] = useState(rows());
   const placed = placedTierItems(state);
   const pool = ['a', 'b', 'c', 'd', 'e'].filter((x) => !placed.has(x));
   return (
     <TierBoard rows={state} pool={pool} itemLabel={(id) => `Unit ${id}`} renderItem={(id) => <span>{id}</span>}
       onMove={(id, row, index) => setState((s) => moveTierItem(s, id, row, index))}
-      onRowsChange={edit ? setState : undefined} />
+      onRowsChange={edit ? setState : undefined} showNames={names} />
   );
 }
 
@@ -90,6 +90,13 @@ describe('TierBoard', () => {
     expect(itemsIn(zoneOf('A'))).toEqual(['c']);
     expect(screen.getByRole('button', { name: /Unranked/ }).textContent).toContain('2');
     expect(screen.queryByRole('button', { name: 'Edit tiers' })).toBeNull();
+  });
+
+  it('showNames prints each label under the item', () => {
+    const { container, rerender } = render(<Board />);
+    expect(container.querySelector('.hub-tier-board__caption')).toBeNull();
+    rerender(<Board names />);
+    expect(screen.getByRole('button', { name: 'Unit a' }).querySelector('.hub-tier-board__caption')?.textContent).toBe('Unit a');
   });
 
   it('tap a unit, then a tier label, moves it to the end of that tier', () => {

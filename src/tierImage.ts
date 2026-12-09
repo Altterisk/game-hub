@@ -18,12 +18,15 @@ export interface TierImageOptions {
   size?: number;
   perLine?: number;
   font?: string;
+  // Prints each item's label under its picture.
+  names?: boolean;
 }
 
 const PAD = 16;
 const GAP = 4;
 const LABEL_W = 120;
 const MIN_LINE = 6;
+const NAME_H = 30;
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -57,17 +60,18 @@ function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y:
 }
 
 // Draws the rows as a PNG; a missing picture becomes a tile with the item's name.
-export async function tierListImage({ title, footer, rows, size = 80, perLine = 10, font = tokens.font.body }: TierImageOptions): Promise<Blob | null> {
+export async function tierListImage({ title, footer, rows, size = 80, perLine = 10, font = tokens.font.body, names = false }: TierImageOptions): Promise<Blob | null> {
   const c = tokens.color;
   const pictures = new Map<string, HTMLImageElement | null>();
   const srcs = new Set(rows.flatMap((r) => r.items.map((i) => i.src).filter((s): s is string => !!s)));
   await Promise.all([...srcs].map(async (s) => pictures.set(s, await loadImage(s))));
 
+  const cell = size + (names ? NAME_H : 0);
   const line = Math.max(1, Math.min(perLine, Math.max(MIN_LINE, ...rows.map((r) => r.items.length))));
   const width = PAD * 2 + LABEL_W + GAP + line * size + (line - 1) * GAP + GAP * 2;
   const heights = rows.map((r) => {
     const lines = Math.max(1, Math.ceil(r.items.length / line));
-    return lines * size + (lines - 1) * GAP + GAP * 2;
+    return lines * cell + (lines - 1) * GAP + GAP * 2;
   });
   const top = title ? PAD + 40 : PAD;
   const bottom = footer ? PAD + 22 : PAD;
@@ -107,10 +111,13 @@ export async function tierListImage({ title, footer, rows, size = 80, perLine = 
 
     row.items.forEach((item, i) => {
       const x = PAD + LABEL_W + GAP * 2 + (i % line) * (size + GAP);
-      const iy = y + GAP + Math.floor(i / line) * (size + GAP);
+      const iy = y + GAP + Math.floor(i / line) * (cell + GAP);
       const img = item.src ? pictures.get(item.src) : null;
       if (img) cover(g, img, x, iy, size);
-      else {
+      else if (names) {
+        g.fillStyle = c.surfaceRaised;
+        g.fillRect(x, iy, size, size);
+      } else {
         g.fillStyle = c.surfaceRaised;
         g.fillRect(x, iy, size, size);
         g.fillStyle = c.textMuted;
@@ -118,6 +125,13 @@ export async function tierListImage({ title, footer, rows, size = 80, perLine = 
         g.textAlign = 'center';
         const name = wrapLines(g, item.label, size - 8, 3);
         name.forEach((t, k) => g.fillText(t, x + size / 2, iy + size / 2 + (k - (name.length - 1) / 2) * 13));
+        g.textAlign = 'left';
+      }
+      if (names) {
+        g.fillStyle = c.textMuted;
+        g.font = `11px ${font}`;
+        g.textAlign = 'center';
+        wrapLines(g, item.label, size, 2).forEach((t, k) => g.fillText(t, x + size / 2, iy + size + 8 + k * 13));
         g.textAlign = 'left';
       }
     });
