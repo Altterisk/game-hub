@@ -68,6 +68,14 @@ export interface PrerenderPage {
   tags: HeadTag[];
   /** Plain HTML shown inside `#root` until React replaces it. */
   body?: string;
+  /** `<html lang>` for this page (a `/ja/` copy); the template's otherwise. */
+  lang?: string;
+}
+
+/** Sets `<html lang>` in a page, adding it when the template has none. */
+export function withHtmlLang(html: string, lang: string): string {
+  if (/<html\b[^>]*\blang="/.test(html)) return html.replace(/(<html\b[^>]*\blang=")[^"]*"/, `$1${lang}"`);
+  return html.replace(/<html\b/, `<html lang="${lang}"`);
 }
 
 export interface PrerenderOptions {
@@ -102,7 +110,8 @@ export function prerenderPlugin(opts: PrerenderOptions) {
           : page.path.endsWith('/') ? `${page.path.slice(1)}index.html` : `${page.path.slice(1)}.html`;
         const file = path.join(outDir, ...rel.split('/'));
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, renderStatic(template, page.tags, page.body ?? ''));
+        const html = renderStatic(template, page.tags, page.body ?? '');
+        fs.writeFileSync(file, page.lang ? withHtmlLang(html, page.lang) : html);
       }
       const count = writeSitemap(outDir, [...pages.filter((p) => !isNoindex(p)).map((p) => opts.url(p.path)), ...extraUrls]);
       if (opts.robots !== false) writeRobots(outDir, opts.origin, opts.robots);

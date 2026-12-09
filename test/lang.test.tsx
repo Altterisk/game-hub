@@ -125,3 +125,11 @@ describe('LinkBase', () => {
     expect(screen.getByRole('link', { name: 'Units' }).getAttribute('href')).toBe('/ja/units');
   });
 });
+
+describe('withHtmlLang', () => {
+  it('sets or adds the page language', async () => {
+    const { withHtmlLang } = await import('../src/build');
+    expect(withHtmlLang('<html lang="en" data-game="x"><head>', 'ja')).toBe('<html lang="ja" data-game="x"><head>');
+    expect(withHtmlLang('<html data-game="x">', 'ja')).toBe('<html lang="ja" data-game="x">');
+  });
+});
