@@ -386,13 +386,32 @@ export interface SiteShellProps {
     feedback?: FeedbackConfig;
     label?: string;
   };
+  /**
+   * Titles in the game's display font (site name, page titles, the home hero): `--hub-font-display`, set per
+   * `[data-game]` by `@altterisk/game-hub/fonts.css`, which the site imports. Latin only; other scripts keep the hub font.
+   */
+  displayFont?: boolean;
+  /**
+   * The game's art, blurred and faded, under the top of every page, with a glow in the accent colour. Off in print
+   * and with High contrast. `image` is a safe-for-work picture from the site's allowlist.
+   */
+  ambience?: SiteAmbience;
   children: ReactNode;
+}
+
+export interface SiteAmbience {
+  image: string;
+  /** 0 to 1; defaults to 0.3. */
+  opacity?: number;
+  /** CSS background-position of the art (`center 30%`). */
+  position?: string;
 }
 
 /** Bar, skip link, `<main>` with an error boundary, footer: the whole frame of a site page. */
 export function SiteShell({
   game, nav, actions, logo, renderHomeLink, homeHref, barLabels, menu, renderLink, footer, resetKey, errorLabels,
-  skipLabel = 'Skip to content', scrollTop, contained = true, contentWidth, belowBar, sidebar, search, settings, children,
+  skipLabel = 'Skip to content', scrollTop, contained = true, contentWidth, belowBar, sidebar, search, settings, displayFont,
+  ambience, children,
 }: SiteShellProps) {
   const barActions = settings
     ? <>{actions}<SettingsButton label={settings.label} panel={settings.panel ?? {}} feedback={settings.feedback} /></>
@@ -408,7 +427,15 @@ export function SiteShell({
     </main>
   );
   return (
-    <div className={side ? 'hub-shell hub-shell--side' : 'hub-shell'} data-game={game}>
+    <div className={['hub-shell', side && 'hub-shell--side', displayFont && 'hub-shell--display', ambience && 'hub-shell--ambient']
+      .filter(Boolean).join(' ')} data-game={game}>
+      {ambience && (
+        <div className="hub-ambience" aria-hidden="true" style={{
+          '--hub-ambience-image': `url("${ambience.image.replace(/["\\\n]/g, '')}")`,
+          '--hub-ambience-opacity': String(Math.min(1, Math.max(0, ambience.opacity ?? 0.3))),
+          ...(ambience.position ? { '--hub-ambience-position': ambience.position } : {}),
+        } as CSSProperties} />
+      )}
       <a className="hub-skip" href="#hub-main">{skipLabel}</a>
       <HubBar game={game} nav={nav} actions={barActions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
         labels={barLabels} menu={menu} renderLink={renderLink}

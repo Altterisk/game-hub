@@ -1,0 +1,52 @@
+/* Display fonts for titles, one per game (SiteShell displayFont). Import beside hub.css:
+     import "@altterisk/game-hub/fonts.css";
+   Latin only: Japanese, Korean and Chinese titles fall back to the hub font through unicode-range.
+   All five are SIL Open Font License 1.1; the licences are in fonts/OFL-*.txt. */
+
+@font-face {
+  font-family: "Hub Cinzel";
+  src: url("./fonts/cinzel-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hub Rajdhani";
+  src: url("./fonts/rajdhani-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 112%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hub Fredoka";
+  src: url("./fonts/fredoka-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hub Oswald";
+  src: url("./fonts/oswald-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hub Shippori Mincho";
+  src: url("./fonts/shippori-mincho-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+[data-game="aigis"] { --hub-font-display: "Hub Cinzel", var(--hub-font); --hub-font-display-weight: 700; --hub-font-display-tracking: 0.04em; }
+[data-game="lo"] { --hub-font-display: "Hub Rajdhani", var(--hub-font); --hub-font-display-weight: 700; }
+[data-game="mad"] { --hub-font-display: "Hub Fredoka", var(--hub-font); --hub-font-display-weight: 600; }
+[data-game="taimanin"] { --hub-font-display: "Hub Oswald", var(--hub-font); --hub-font-display-weight: 600; --hub-font-display-tracking: 0.01em; }
+[data-game="oshiro"] { --hub-font-display: "Hub Shippori Mincho", var(--hub-font); --hub-font-display-weight: 700; }

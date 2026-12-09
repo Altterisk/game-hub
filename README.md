@@ -23,6 +23,7 @@ another.
 | `@altterisk/game-hub` | `HubBar`, `HubFooter`, `GameMark`, `GameIcon`, `GAMES`, `tokens`, `accentScale`, and the list components below |
 | `@altterisk/game-hub/chakra` | `hubChakraTheme(game)` → pass to Chakra v2 `extendTheme` |
 | `@altterisk/game-hub/hub.css` | Tokens as CSS variables, bar, switcher, footer. **Every site imports this.** |
+| `@altterisk/game-hub/fonts.css` | Display fonts for titles, one per game (Latin only, SIL OFL, licences beside the files). Import it with `SiteShell displayFont`. |
 | `@altterisk/game-hub/base.css` | Global element defaults (plain-CSS sites only) |
 | `@altterisk/game-hub/components.css` | `.hub-panel`, `.hub-btn`, `.hub-input`, `.hub-table`, `.hub-tabs`, `.hub-badge`, `.hub-chip`, `.hub-pager`… Only `hub-*` classes and no element resets, so Chakra sites can import it too (needed for the list components). |
 | `@altterisk/game-hub/codec` | Binary share/restore codes (see below) |
@@ -160,7 +161,8 @@ in through props or `labels`. Anything that renders a link takes `renderLink` (d
 - `UnitTile({ density, href, art, title, subtitle, id, start, end, corner, badges, owned, accent, active, renderLink })`:
   one unit card at three densities, `row` (icon + text, for long catalogues), `portrait` (art first) and `icon`
   (square art + caption). `start` / `end` / `corner` overlay the art; `accent` sets the hover border. Lay tiles out
-  with `UnitGrid({ density })`.
+  with `UnitGrid({ density })`. `flag={{ kind: 'new' | 'upcoming', label, title }}` puts a small ribbon on the art
+  (lower left; centred under the icon in `row`); `releasedWithin(date, now, days = 14)` (`/time`) decides "new".
 - `InfoBox({ art, artHeight, variants, rows, accent, children })`: a unit page's side card (art, variant switch,
   label/value `<dl>`, footer).
 - `ChipSearch({ options, selected, onToggle, placeholder, limit })`: a filter row for 100+ options; chosen chips first,
@@ -324,6 +326,16 @@ From a CommonJS script, load it with `await import('@altterisk/game-hub/build')`
 
 - `SiteShell({ game, nav, actions, menu, renderLink, renderHomeLink, footer, belowBar, resetKey, contentWidth, scrollTop, contained })`:
   skip link, `HubBar`, `<main id="hub-main">` inside an `ErrorBoundary`, `HubFooter`.
+- `displayFont` on `SiteShell`: the site name, page titles, the home hero title and `h1`s take `--hub-font-display`
+  (the game's title font from `fonts.css`; other scripts keep the hub font).
+- `ambience={{ image, opacity = 0.3, position }}` on `SiteShell`: the art, blurred and faded, under the top of every
+  page, plus a glow in the accent colour in the top right. Hidden in print and with High contrast. Use a picture
+  from the site's safe-for-work allowlist.
+- Settings panel built-ins: Motion, Display (High contrast always; Internal IDs with `panel.ids`), Sound with
+  `panel.sound`, `panel.version` at the foot (and sent with feedback). Choices live in `motionSetting`,
+  `contrastSetting`, `idsSetting` and mark `<html>` (`data-hub-motion`, `data-hub-contrast="high"`,
+  `data-hub-ids="hide"`, which hides `.hub-id`, tile ids, header ids and stage-card ids). Put `settingsInitScript`
+  inline in `<head>` so they apply before the first paint (`motionInitScript` is the same script).
 - `menu: [{ title?, items: [{ href, label, active }] }]` on `SiteShell` or `HubBar`: below 768px the
   nav row and actions give way to a menu button opening a left drawer with the actions on top and
   every link below (`renderLink` for the router link). It closes on a link, Escape, the overlay or a
@@ -360,7 +372,9 @@ From a CommonJS script, load it with `await import('@altterisk/game-hub/build')`
   `status: 'expired'` until `connect()`; edits made meanwhile upload once renewed. Also `start`, `disconnect`, `syncNow`, `use()`.
 - `/time`: `phaseOf({ start, end, stagesEnd }, now)` → `upcoming | running | exchange | ended`
   (a date-only end counts the whole day), `untilNext`, `formatRemaining(ms, units)`,
-  `useNow(interval)` (`null` until hydrated), `<LiveBadge window labels countdown>`.
+  `useNow(interval)` (`null` until hydrated), `<LiveBadge window labels countdown>`,
+  `<TimeLeft window labels units>` (a bar filled by the time gone and "3d 4h left"; warning colour under a day;
+  "Starts in …" before the start; nothing once ended), `releasedWithin(date, now, days)`.
 - `/audio`: `createPlayer({ cacheSize })` → `play(id, source)`, `toggle`, `stop`,
   `useNowPlaying()`. One clip at a time; a later `play` cancels a slower earlier load.
 - `/text`: `tokenize(text, rules)` and `<RichText text rules>` with `colorTag`, `resetTag`,

@@ -40,6 +40,16 @@ export interface UnitTileProps {
   meta?: ReactNode;
   /** Tooltip for the whole tile: details that are not on its face. */
   hint?: string;
+  /** A small ribbon on the art's lower left: a unit released lately (`new`) or not out yet (`upcoming`). */
+  flag?: UnitFlag;
+}
+
+export interface UnitFlag {
+  kind: 'new' | 'upcoming';
+  /** The ribbon's text ("New", "Upcoming"). */
+  label: ReactNode;
+  /** Tooltip, e.g. the release date. */
+  title?: string;
 }
 
 export interface UnitTier {
@@ -56,7 +66,7 @@ export interface UnitTier {
 // One unit card at three densities: row for long catalogues, portrait for art-first rosters, icon for compact grids.
 export function UnitTile({
   density = 'row', href, art, title, subtitle, id, start, end, corner, badges, owned, accent, active,
-  renderLink = plainLink, labels, className, tier, textOnArt, artRatio, meta, hint,
+  renderLink = plainLink, labels, className, tier, textOnArt, artRatio, meta, hint, flag,
 }: UnitTileProps) {
   const onArt = Boolean(textOnArt) && density === 'portrait';
   const ownedMark = owned ? <span className="hub-unit-tile__owned" title={labels?.owned ?? 'Owned'}>✓</span> : null;
@@ -65,6 +75,7 @@ export function UnitTile({
       {start && <span className="hub-unit-tile__start">{start}</span>}
       {(end || ownedMark) && <span className="hub-unit-tile__end">{end}{ownedMark}</span>}
       {corner && <span className="hub-unit-tile__corner">{corner}</span>}
+      {flag && <span className={`hub-unit-tile__flag hub-unit-tile__flag--${flag.kind}`} title={flag.title}>{flag.label}</span>}
     </>
   );
   const body = density === 'row'

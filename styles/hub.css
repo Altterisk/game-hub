@@ -15,6 +15,8 @@
   --hub-info: #60a5fa;
   --hub-font: Inter, "Noto Sans JP", "Noto Sans KR", Pretendard, "Hiragino Sans", Meiryo, system-ui, sans-serif;
   --hub-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* Titles with SiteShell displayFont; fonts.css sets it per game. */
+  --hub-font-display: var(--hub-font);
   --hub-radius-sm: 6px;
   --hub-radius-md: 10px;
   --hub-radius-lg: 14px;
@@ -520,3 +522,58 @@ html[data-hub-motion="reduce"] *, html[data-hub-motion="reduce"] *::before, html
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
 }
+
+/* ── Settings: high contrast and internal ids (html attributes set by the Settings panel and settingsInitScript) ── */
+html[data-hub-contrast="high"] {
+  --hub-text-muted: #c6ccd8;
+  --hub-text-subtle: #b3bac8;
+  --hub-border: #4a5468;
+  --hub-border-strong: #6c768b;
+}
+html[data-hub-contrast="high"] [data-game] {
+  --hub-accent-soft: color-mix(in srgb, var(--hub-accent) 24%, transparent);
+  --hub-accent-line: color-mix(in srgb, var(--hub-accent) 55%, transparent);
+}
+html[data-hub-ids="hide"] .hub-id,
+html[data-hub-ids="hide"] .hub-unit-tile__id,
+html[data-hub-ids="hide"] .hub-page-header__id,
+html[data-hub-ids="hide"] .hub-stage-card__id { display: none; }
+
+/* ── Display font for titles (SiteShell displayFont) ── */
+.hub-shell--display .hub-bar__name,
+.hub-shell--display .hub-page-header__title,
+.hub-shell--display .hub-hero__title,
+.hub-shell--display .hub-shell__content h1 {
+  font-family: var(--hub-font-display);
+  font-weight: var(--hub-font-display-weight, 700);
+  letter-spacing: var(--hub-font-display-tracking, normal);
+}
+
+/* ── Ambience (SiteShell ambience): the game's art, blurred, faded under the top of the page ── */
+.hub-shell--ambient { position: relative; isolation: isolate; }
+.hub-ambience {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: min(640px, 90vh);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hub-ambience::before {
+  content: "";
+  position: absolute;
+  inset: -40px;
+  background: var(--hub-ambience-image) var(--hub-ambience-position, center 30%) / cover no-repeat;
+  filter: blur(28px) saturate(115%);
+  opacity: var(--hub-ambience-opacity, 0.3);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+}
+.hub-ambience::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 70% at 100% 0%, color-mix(in srgb, var(--hub-accent) 16%, transparent), transparent 70%);
+}
+html[data-hub-contrast="high"] .hub-ambience { display: none; }
+@media print { .hub-ambience { display: none; } }

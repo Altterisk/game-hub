@@ -29,8 +29,47 @@ export function applyMotion(choice: MotionChoice = motionSetting.get()) {
   else root.setAttribute(MOTION_ATTR, choice);
 }
 
-/** Inline in `<head>` on prerendered sites, so a reduced-motion reader never sees a first frame of motion. */
-export const motionInitScript = `try{var m=JSON.parse(localStorage.getItem('hub.motion'));m=m&&m.data!==undefined?m.data:m;if(m==='reduce'||m==='full')document.documentElement.setAttribute('${MOTION_ATTR}',m)}catch(e){}`;
+/** Internal ids (unit numbers, stage codes) on tiles and page headers: shown, or hidden for a cleaner page. */
+export const idsSetting = createSetting<boolean>({
+  key: 'hub.ids',
+  initial: true,
+  sanitize: (raw) => raw !== false,
+});
+
+const IDS_ATTR = 'data-hub-ids';
+
+/** Marks `<html>` so CSS hides every `.hub-id`, tile id and header id: `html[data-hub-ids="hide"]`. */
+export function applyIds(show: boolean = idsSetting.get()) {
+  if (typeof document === 'undefined') return;
+  if (show) document.documentElement.removeAttribute(IDS_ATTR);
+  else document.documentElement.setAttribute(IDS_ATTR, 'hide');
+}
+
+export type ContrastChoice = 'normal' | 'high';
+
+/** High contrast: brighter secondary text, stronger lines, no background art. */
+export const contrastSetting = createSetting<ContrastChoice>({
+  key: 'hub.contrast',
+  initial: 'normal',
+  sanitize: (raw) => (raw === 'high' ? 'high' : 'normal'),
+});
+
+const CONTRAST_ATTR = 'data-hub-contrast';
+
+export function applyContrast(choice: ContrastChoice = contrastSetting.get()) {
+  if (typeof document === 'undefined') return;
+  if (choice === 'high') document.documentElement.setAttribute(CONTRAST_ATTR, 'high');
+  else document.documentElement.removeAttribute(CONTRAST_ATTR);
+}
+
+/**
+ * Inline in `<head>` on prerendered sites: applies motion, ids and contrast before the first paint, so a reader never
+ * sees a frame of motion, an id or low contrast they turned off.
+ */
+export const settingsInitScript = `try{var d=document.documentElement,r=function(k){var v=JSON.parse(localStorage.getItem(k));return v&&v.data!==undefined?v.data:v};var m=r('hub.motion');if(m==='reduce'||m==='full')d.setAttribute('${MOTION_ATTR}',m);if(r('hub.ids')===false)d.setAttribute('${IDS_ATTR}','hide');if(r('hub.contrast')==='high')d.setAttribute('${CONTRAST_ATTR}','high')}catch(e){}`;
+
+/** The same script as `settingsInitScript` (it applies motion, ids and contrast); kept for sites that already use it. */
+export const motionInitScript = settingsInitScript;
 
 /** True when motion should be kept to a minimum: the reader's choice, else the system setting. */
 export function prefersReducedMotion(choice: MotionChoice = motionSetting.get()): boolean {
@@ -92,6 +131,14 @@ export interface SettingsLabels {
   feedback: ReactNode;
   feedbackHint: ReactNode;
   feedbackButton: ReactNode;
+  display: ReactNode;
+  ids: ReactNode;
+  idsHint: ReactNode;
+  contrast: ReactNode;
+  contrastHint: ReactNode;
+  on: string;
+  off: string;
+  version: (version: string) => ReactNode;
 }
 
 const DEFAULT_LABELS: SettingsLabels = {
@@ -109,6 +156,14 @@ const DEFAULT_LABELS: SettingsLabels = {
   feedback: 'Feedback',
   feedbackHint: 'A bug, a missing unit, an idea.',
   feedbackButton: 'Send feedback',
+  display: 'Display',
+  ids: 'Internal IDs',
+  idsHint: 'Unit numbers and codes on tiles and page headers.',
+  contrast: 'High contrast',
+  contrastHint: 'Brighter secondary text and lines, no background art.',
+  on: 'On',
+  off: 'Off',
+  version: (v) => `Version ${v}`,
 };
 
 export interface SettingsSection {
@@ -152,14 +207,23 @@ export interface SettingsPanelProps {
   onFeedback?: () => void;
   /** Credits and the site's notes, at the bottom. */
   about?: ReactNode;
+  /** Show the Internal IDs switch (sites whose tiles or headers show ids). */
+  ids?: boolean;
+  /** The site's version or build date, at the foot of the panel and sent with feedback. */
+  version?: string;
   labels?: Partial<SettingsLabels>;
 }
 
-export function SettingsPanel({ open, onClose, sections = [], sound, onFeedback, about, labels }: SettingsPanelProps) {
+export function SettingsPanel({ open, onClose, sections = [], sound, onFeedback, about, ids, version, labels }: SettingsPanelProps) {
   const l = { ...DEFAULT_LABELS, ...labels };
   const [motion, setMotion] = motionSetting.use();
   const [volume, setVolume] = volumeSetting.use();
+  const [showIds, setShowIds] = idsSetting.use();
+  const [contrast, setContrast] = contrastSetting.use();
   useEffect(() => { applyMotion(motion); }, [motion]);
+  useEffect(() => { applyIds(showIds); }, [showIds]);
+  useEffect(() => { applyContrast(contrast); }, [contrast]);
+  const onOff = [{ value: 'on', label: l.on }, { value: 'off', label: l.off }];
   return (
     <Modal open={open} onClose={onClose} title={l.title} closeLabel={l.close} className="hub-settings">
       {sections.map((s, i) => (
@@ -183,6 +247,19 @@ export function SettingsPanel({ open, onClose, sections = [], sound, onFeedback,
           />
         </SettingRow>
       </section>
+      <section className="hub-settings__section">
+        <h3 className="hub-settings__title">{l.display}</h3>
+        <SettingRow label={l.contrast} hint={l.contrastHint}>
+          <SegmentedButtons label={typeof l.contrast === 'string' ? l.contrast : undefined} options={onOff}
+            selected={contrast === 'high' ? 'on' : 'off'} onToggle={(v) => setContrast(v === 'on' ? 'high' : 'normal')} />
+        </SettingRow>
+        {ids && (
+          <SettingRow label={l.ids} hint={l.idsHint}>
+            <SegmentedButtons label={typeof l.ids === 'string' ? l.ids : undefined} options={onOff}
+              selected={showIds ? 'on' : 'off'} onToggle={(v) => setShowIds(v === 'on')} />
+          </SettingRow>
+        )}
+      </section>
       {sound && (
         <section className="hub-settings__section">
           <h3 className="hub-settings__title">{l.sound}</h3>
@@ -202,6 +279,7 @@ export function SettingsPanel({ open, onClose, sections = [], sound, onFeedback,
         </section>
       )}
       {about && <section className="hub-settings__section hub-settings__about">{about}</section>}
+      {version && <p className="hub-settings__version">{l.version(version)}</p>}
     </Modal>
   );
 }
@@ -221,7 +299,7 @@ export function SettingsButton({ label = 'Settings', panel, feedback }: {
 }) {
   const [open, setOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  useEffect(() => { applyMotion(); }, []);
+  useEffect(() => { applyMotion(); applyIds(); applyContrast(); }, []);
   return (
     <>
       <button type="button" className="hub-settings-btn" aria-label={label} title={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -229,7 +307,7 @@ export function SettingsButton({ label = 'Settings', panel, feedback }: {
       </button>
       <SettingsPanel {...panel} open={open} onClose={() => setOpen(false)}
         onFeedback={feedback ? () => { setOpen(false); setFeedbackOpen(true); } : undefined} />
-      {feedback && <FeedbackDialog {...feedback} open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
+      {feedback && <FeedbackDialog version={panel.version} {...feedback} open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
     </>
   );
 }

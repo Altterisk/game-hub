@@ -43,7 +43,7 @@ them.
 | text | `--hub-text`, `--hub-text-muted`, `--hub-text-subtle` |
 | status | `--hub-success`, `--hub-warning`, `--hub-danger`, `--hub-info` |
 | accent | `--hub-accent` (per `[data-game]`), `--hub-accent-soft`, `--hub-accent-line`; kit `accent.50`–`accent.900` |
-| type | `--hub-font`, `--hub-font-mono` |
+| type | `--hub-font`, `--hub-font-mono`, `--hub-font-display` (titles; per game from `fonts.css`) |
 | shape | `--hub-radius-sm` 6px, `--hub-radius-md` 10px, `--hub-radius-lg` 14px, `--hub-radius-xl` 18px |
 | depth | `--hub-shadow-panel`, `--hub-shadow-popover` |
 | layout | `--hub-bar-height` 56px, `--hub-max-width` 90rem, `--hub-gutter` 24px (16px at 640px and below) |
@@ -102,6 +102,14 @@ them.
 - **One Settings panel.** Site-wide choices (language, game text, spoilers, server, translation, sync) are sections of
   `SiteShell settings`, not controls in the bar's `actions`. The hub adds Motion and, with `sound`, the volume sliders;
   players read `useVolume('voice' | 'music')` and `useReducedMotion()`.
+- **Settings built-ins.** The hub adds High contrast to every panel; a site whose tiles or headers show ids passes
+  `ids` for the Internal IDs switch, and its own id elements carry `hub-id` so the switch hides them too. `version`
+  shows at the panel foot and goes with feedback. Prerendered sites inline `settingsInitScript`.
+- **Game feel.** Titles use the game's display font (`SiteShell displayFont` + `fonts.css`), never in body text, tables or
+  controls. `ambience` lays the game's art, blurred, under the top of the page; it is a site-checked safe-for-work
+  picture, and it stays off in print and with High contrast.
+- A unit released lately or not out yet shows `UnitTile flag` (`new` within 14 days by `releasedWithin`, `upcoming`);
+  a running event shows `TimeLeft`.
 - **Feedback** goes through `settings.feedback` (`FeedbackDialog`); the endpoint comes from the build environment, and
   with none the button does not show. Limits are in `FEEDBACK_LIMITS`, mirrored by the endpoint.
 - A unit page reached from a list shows `UnitNeighbors` (previous, next, back to the same filtered list and scroll);

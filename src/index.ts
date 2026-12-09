@@ -28,11 +28,11 @@ export {
 } from './sections.js';
 export {
   SiteShell, ErrorBoundary, NotFound, NavMenu, Gate, ScrollTop, routerLinks, homeLink, useDismiss, useAnchoredPosition,
-  type SiteShellProps, type NavMenuItem, type GateProps, type ErrorBoundaryLabels, type Placement,
+  type SiteShellProps, type SiteAmbience, type NavMenuItem, type GateProps, type ErrorBoundaryLabels, type Placement,
 } from './shell.js';
 export {
   UnitTile, UnitGrid, InfoBox, ChipSearch,
-  type UnitDensity, type UnitTileProps, type UnitTier, type InfoRow, type ChipSearchOption,
+  type UnitDensity, type UnitTileProps, type UnitTier, type UnitFlag, type InfoRow, type ChipSearchOption,
 } from './units.js';
 export { TierBoard, type TierBoardLabels, type TierBoardProps } from './tierBoard.js';
 export {
@@ -61,8 +61,8 @@ export {
 } from './queryHelp.js';
 export {
   SettingsPanel, SettingsButton, SettingRow, motionSetting, volumeSetting, applyMotion, motionInitScript, prefersReducedMotion,
-  useReducedMotion, volumeFor, useVolume,
-  type MotionChoice, type VolumeLevels, type SettingsLabels, type SettingsSection, type SettingsPanelProps,
+  useReducedMotion, volumeFor, useVolume, idsSetting, applyIds, contrastSetting, applyContrast, settingsInitScript,
+  type MotionChoice, type ContrastChoice, type VolumeLevels, type SettingsLabels, type SettingsSection, type SettingsPanelProps,
 } from './settings.js';
 export {
   FeedbackDialog, sendFeedback, validateFeedback, feedbackCooldown, FEEDBACK_LIMITS,

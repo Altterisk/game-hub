@@ -1205,3 +1205,36 @@ button.hub-query-code:hover { background: var(--hub-surface-hover); }
   .hub-tier-board--editing .hub-tier-board__row { flex-wrap: wrap; }
   .hub-tier-board--editing .hub-tier-board__edit { flex: 1 1 100%; }
 }
+
+/* ── UnitTile flag: New / Upcoming ribbon on the art's lower left ── */
+.hub-unit-tile__flag {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 2;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.hub-unit-tile__flag--new { background: var(--hub-accent); color: var(--hub-bg); }
+.hub-unit-tile__flag--upcoming { background: var(--hub-surface-raised); color: var(--hub-accent); border: 1px solid var(--hub-accent-line); }
+.hub-unit-tile--row .hub-unit-tile__flag { left: 50%; bottom: -2px; transform: translateX(-50%); font-size: 9px; line-height: 14px; padding: 0 4px; }
+
+/* ── TimeLeft: bar and time to the end of a running event ── */
+.hub-time-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--hub-text-muted); }
+.hub-time-left__bar { position: relative; flex: 1 1 64px; min-width: 48px; max-width: 160px; height: 4px; border-radius: 999px; background: var(--hub-border); overflow: hidden; }
+.hub-time-left__bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hub-accent); }
+.hub-time-left__text { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hub-time-left--soon .hub-time-left__bar > span { background: var(--hub-warning); }
+.hub-time-left--soon .hub-time-left__text { color: var(--hub-warning); }
+.hub-time-left--upcoming .hub-time-left__text { color: var(--hub-accent); }
+
+/* ── Settings panel foot ── */
+.hub-settings__version { margin: 12px 0 0; font-size: 12px; color: var(--hub-text-subtle); text-align: right; }

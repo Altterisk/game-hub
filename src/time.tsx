@@ -103,6 +103,12 @@ export function useNow(interval = 60_000): number | null {
   return useSyncExternalStore(c.subscribe, c.read, serverNow);
 }
 
+/** True when `date` (a release date) is at most `days` days before `now` and not in the future. */
+export function releasedWithin(date: string | number | null | undefined, now: number, days = 14): boolean {
+  const t = ms(date);
+  return t !== null && !Number.isNaN(t) && t <= now && now - t < days * 86_400_000;
+}
+
 export type PhaseLabels = Record<Phase, ReactNode>;
 
 const PHASE_LABELS: PhaseLabels = { upcoming: 'Upcoming', running: 'Running', exchange: 'Exchange only', ended: 'Ended' };
@@ -127,6 +133,56 @@ export function LiveBadge({ window: w, labels, showEnded = false, countdown, uni
     <span className={['hub-live', `hub-live--${phase}`, className].filter(Boolean).join(' ')}>
       {text[phase]}
       {left !== null && <span className="hub-live__time"> · {formatRemaining(left, units)}</span>}
+    </span>
+  );
+}
+
+export interface TimeLeftLabels {
+  /** `3d 4h left` */
+  left: (time: string) => ReactNode;
+  /** `Starts in 2d 1h` */
+  startsIn: (time: string) => ReactNode;
+  /** Battles are over, the shop is still open: `Exchange only · 2d left` */
+  exchange: (time: string) => ReactNode;
+}
+
+const TIME_LEFT_LABELS: TimeLeftLabels = {
+  left: (t) => `${t} left`,
+  startsIn: (t) => `Starts in ${t}`,
+  exchange: (t) => `Exchange only · ${t} left`,
+};
+
+/**
+ * How much of a running event is left: a thin bar filled by the time already gone, and the time to its end. An
+ * upcoming event shows when it starts; an ended one, or one without an end, shows nothing. Without a start, only the
+ * text shows. Under a day left, it turns to the warning colour.
+ */
+export function TimeLeft({ window: w, labels, units, className }: {
+  window: TimeWindow;
+  labels?: Partial<TimeLeftLabels>;
+  units?: DurationUnits;
+  className?: string;
+}) {
+  const now = useNow(60_000);
+  if (now === null) return null;
+  const l = { ...TIME_LEFT_LABELS, ...labels };
+  const phase = phaseOf(w, now);
+  const start = ms(w.start);
+  const end = endMs(w.end);
+  if (phase === 'ended' || end === null) return null;
+  if (phase === 'upcoming') {
+    return <span className={['hub-time-left', 'hub-time-left--upcoming', className].filter(Boolean).join(' ')}>
+      <span className="hub-time-left__text">{l.startsIn(formatRemaining((start ?? now) - now, units))}</span>
+    </span>;
+  }
+  const left = end - now;
+  // without a known start there is no share of time gone: text only
+  const done = start !== null && end > start ? Math.min(1, Math.max(0, (now - start) / (end - start))) : null;
+  const text = formatRemaining(left, units);
+  return (
+    <span className={['hub-time-left', left < 86_400_000 && 'hub-time-left--soon', className].filter(Boolean).join(' ')}>
+      {done !== null && <span className="hub-time-left__bar" aria-hidden="true"><span style={{ width: `${Math.round(done * 1000) / 10}%` }} /></span>}
+      <span className="hub-time-left__text">{phase === 'exchange' ? l.exchange(text) : l.left(text)}</span>
     </span>
   );
 }

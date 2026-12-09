@@ -33,6 +33,8 @@ export interface FeedbackPayload {
   elapsed: number;
   /** Honeypot: people never see this field, so it must be empty. */
   website: string;
+  /** The site's version or build date. */
+  version?: string;
 }
 
 export type FeedbackResult =
@@ -44,6 +46,8 @@ export interface FeedbackConfig {
   endpoint: string;
   /** The site's id, as the endpoint knows it ('aigis', 'mad'...). */
   site: string;
+  /** The site's version or build date, sent with each message. */
+  version?: string;
   labels?: Partial<FeedbackLabels>;
 }
 
@@ -161,7 +165,7 @@ type Status =
   | { state: 'sent' }
   | { state: 'error'; message: ReactNode };
 
-export function FeedbackDialog({ open, onClose, endpoint, site, labels, fetcher }: FeedbackConfig & {
+export function FeedbackDialog({ open, onClose, endpoint, site, version, labels, fetcher }: FeedbackConfig & {
   open: boolean;
   onClose: () => void;
   /** For tests. */
@@ -199,6 +203,7 @@ export function FeedbackDialog({ open, onClose, endpoint, site, labels, fetcher 
       page: typeof location === 'undefined' ? '' : location.pathname,
       elapsed: Date.now() - openedAt.current,
       website: trap,
+      ...(version ? { version } : {}),
     }, fetcher);
     if (res.ok) {
       setStatus({ state: 'sent' });
