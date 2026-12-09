@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackDialog, FEEDBACK_LIMITS, feedbackCooldown, sendFeedback, validateFeedback, type FeedbackPayload } from '../src/feedback';
 import { UnitNeighbors, useListContext, useNeighbors } from '../src/neighbors';
-import { FilterPanel } from '../src/page';
+import { FilterPanel, UrlTabs } from '../src/page';
 import { createSeenStore } from '../src/persist';
 import { motionSetting, SettingsButton, SettingsPanel, volumeFor, volumeSetting } from '../src/settings';
 import { NotFound } from '../src/shell';
@@ -202,6 +202,21 @@ describe('list neighbours', () => {
     expect(navigate).toHaveBeenLastCalledWith('/units/a');
     fireEvent.keyDown(screen.getByLabelText('box'), { key: 'ArrowRight' });
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the arrow keys to a tab row that used them', () => {
+    renderHook(() => useListContext('units', ['a', 'b', 'c'], '/units'));
+    const navigate = vi.fn();
+    const onTab = vi.fn();
+    render(<>
+      <UrlTabs tabs={[{ id: 'stats', label: 'Stats' }, { id: 'skills', label: 'Skills' }]} active="stats" onChange={onTab} />
+      <UnitNeighbors listKey="units" id="b" hrefFor={(id) => `/units/${id}`} navigate={navigate} />
+    </>);
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Stats' }), { key: 'ArrowRight' });
+    expect(onTab).toHaveBeenLastCalledWith('skills');
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    expect(navigate).toHaveBeenLastCalledWith('/units/c');
   });
 
   it('shows nothing when the reader did not come from a list', () => {

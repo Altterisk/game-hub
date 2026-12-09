@@ -122,7 +122,8 @@ const DEFAULT_LABELS: UnitNeighborsLabels = {
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 /**
- * Previous / next for a unit page, with ← and → keys. Renders nothing when the reader did not come from a list.
+ * Previous / next for a unit page, with ← and → keys (not while typing, in a dialog, or when a control such as a
+ * tab row already used the key). Renders nothing when the reader did not come from a list.
  * `navigate` is the site's router push, used by the keys.
  */
 export function UnitNeighbors({ listKey, id, hrefFor, titleFor, navigate, renderLink = plainLink, labels, className }: {
@@ -141,7 +142,8 @@ export function UnitNeighbors({ listKey, id, hrefFor, titleFor, navigate, render
   useEffect(() => {
     if (!n || !navigate) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
+      // a control that used the key itself (a tab row, a slider) keeps it
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       const target = e.key === 'ArrowLeft' ? n.prev : e.key === 'ArrowRight' ? n.next : undefined;
       if (!target) return;
