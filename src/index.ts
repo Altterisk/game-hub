@@ -34,6 +34,12 @@ export {
   UnitTile, UnitGrid, InfoBox, ChipSearch,
   type UnitDensity, type UnitTileProps, type UnitTier, type InfoRow, type ChipSearchOption,
 } from './units.js';
+export { TierBoard, type TierBoardLabels, type TierBoardProps } from './tierBoard.js';
+export {
+  TIER_COLORS, TIER_LABEL_MAX, addTierRow, defaultTierRows, moveTierItem, newTierRowId, placedTierItems,
+  removeTierRow, sanitizeTierRows, shiftTierRow, updateTierRow, type TierRow,
+} from './tiers.js';
+export { tierListImage, type TierImageItem, type TierImageOptions, type TierImageRow } from './tierImage.js';
 export { StoryLines, VoiceLineList, type StoryLineView, type VoiceLineItem, type VoiceLineLabels } from './story.js';
 export {
   SceneFrame, SceneTextBox, SceneControls, useSceneStepper, useSceneTheater, sceneTextSetting,

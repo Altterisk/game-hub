@@ -94,6 +94,10 @@ them.
   no `frame` or no tier at all. `textOnArt` (portrait) puts the name and one `meta` row on the art; everything else on
   the face is at most one small control in a top corner. Details that leave the face go to `hint`, the hover card and
   the unit page, never nowhere.
+- A tier list is `TierBoard` over `TierRow[]` (`moveTierItem` and the row helpers keep it consistent, `sanitizeTierRows` on
+  load and import): drag works with a mouse at once and on touch after a short press, and tapping a unit then a tier
+  does the same for phones and keyboards. The site supplies the pool (already filtered), each unit's picture and name,
+  and saves the rows; `tierListImage` draws the PNG.
 - **One Settings panel.** Site-wide choices (language, game text, spoilers, server, translation, sync) are sections of
   `SiteShell settings`, not controls in the bar's `actions`. The hub adds Motion and, with `sound`, the volume sliders;
   players read `useVolume('voice' | 'music')` and `useReducedMotion()`.
