@@ -105,6 +105,20 @@ describe('Modal and Lightbox', () => {
     opener.remove();
   });
 
+  it('Modal renders under <body>, not inside the bar that opened it, and keeps the game accent', () => {
+    const { container } = render(
+      <div data-game="taimanin"><header className="bar" style={{ backdropFilter: 'blur(18px)' }}>
+        <Modal open onClose={() => {}} title="Settings"><p>body</p></Modal>
+      </header></div>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(container.contains(dialog)).toBe(false);
+    const overlay = dialog.parentElement!;
+    expect(overlay.className).toBe('hub-modal');
+    expect(overlay.parentElement).toBe(document.body);
+    expect(overlay.getAttribute('data-game')).toBe('taimanin');
+  });
+
   it('Lightbox steps with arrow keys and wraps', () => {
     const onIndex = vi.fn();
     render(<Lightbox items={[{ srcs: ['/a.png'], label: 'Art' }, { srcs: ['/b.png'], label: 'Sprite' }]} index={0} onIndex={onIndex} onClose={() => {}} />);

@@ -1,4 +1,5 @@
-import { Children, Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Children, Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { CopyButton, FallbackImage } from './components.js';
 import { MetaChips, plainLink, type RenderLink } from './page.js';
 
@@ -261,9 +262,21 @@ export interface ModalProps {
 }
 
 // Escape or the backdrop closes it; focus moves to the dialog and back; the page behind does not scroll.
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+/**
+ * Rendered under `<body>` (a portal): a fixed dialog inside the bar, whose backdrop-filter makes it the containing block
+ * of fixed children, would otherwise be placed and clipped against the bar. It takes `data-game` from where it opened,
+ * so the site's accent still applies.
+ */
 export function Modal({ open, onClose, title, closeLabel = 'Close', wide, children, className }: ModalProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [game, setGame] = useState<string | undefined>();
+  useIsoLayoutEffect(() => {
+    if (open) setGame(anchor.current?.closest('[data-game]')?.getAttribute('data-game') ?? undefined);
+  }, [open]);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -283,8 +296,8 @@ export function Modal({ open, onClose, title, closeLabel = 'Close', wide, childr
     };
   }, [open]);
   if (!open) return null;
-  return (
-    <div className="hub-modal" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+  const modal = (
+    <div className="hub-modal" data-game={game} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         ref={dialog}
         className={cx('hub-modal__dialog', wide && 'hub-modal__dialog--wide', className)}
@@ -300,6 +313,12 @@ export function Modal({ open, onClose, title, closeLabel = 'Close', wide, childr
         <div className="hub-modal__body">{children}</div>
       </div>
     </div>
+  );
+  return (
+    <>
+      <span ref={anchor} hidden />
+      {typeof document === 'undefined' ? modal : createPortal(modal, document.body)}
+    </>
   );
 }
 
