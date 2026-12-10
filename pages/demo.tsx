@@ -17,6 +17,7 @@ const NAV: Record<GameId, string[]> = {
   mad: ['Viewer', 'Characters', 'Effects', 'Stages', 'Farm', 'Changelog'],
   taimanin: ['Units', 'Events', 'Banners', 'Story', 'Quests', 'Buffs'],
   oshiro: ['Units', 'Buffs', 'Equipment', 'Stages', 'Story', 'Lord'],
+  montd: ['Characters', 'Divine Beasts', 'Stages', 'Enemies', 'Buffs', 'Events', 'Gallery'],
 };
 
 const ROWS: [string, string, string, number, number][] = [

@@ -1,4 +1,4 @@
-export type GameId = 'aigis' | 'lo' | 'mad' | 'taimanin' | 'oshiro';
+export type GameId = 'aigis' | 'lo' | 'mad' | 'taimanin' | 'oshiro' | 'montd';
 
 export interface GameSection {
   label: string;
@@ -114,6 +114,23 @@ export const GAMES: Game[] = [
     rights: 'DMM GAMES',
     sections: [
       { label: 'Units', path: '/units' },
+    ],
+  },
+  {
+    id: 'montd',
+    name: 'Monmusu TD Database',
+    title: 'Monster Musume TD',
+    tagline: 'Monster girls, skills, stages with maps and waves, enemies and voices',
+    url: 'https://montd.altterisk.cc',
+    icon: '/icons/montd.png',
+    accent: '#fb923c',
+    source: 'https://github.com/anyabot/MonTD-Database',
+    rights: 'DMM GAMES',
+    sections: [
+      { label: 'Characters', path: '/characters' },
+      { label: 'Stages', path: '/stages' },
+      { label: 'Enemies', path: '/enemies' },
+      { label: 'Buffs', path: '/buffs' },
     ],
   },
 ];

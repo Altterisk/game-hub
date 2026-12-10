@@ -50,3 +50,4 @@
 [data-game="mad"] { --hub-font-display: "Hub Fredoka", var(--hub-font); --hub-font-display-weight: 600; }
 [data-game="taimanin"] { --hub-font-display: "Hub Oswald", var(--hub-font); --hub-font-display-weight: 600; --hub-font-display-tracking: 0.01em; }
 [data-game="oshiro"] { --hub-font-display: "Hub Shippori Mincho", var(--hub-font); --hub-font-display-weight: 700; }
+[data-game="montd"] { --hub-font-display: "Hub Fredoka", var(--hub-font); --hub-font-display-weight: 600; }
