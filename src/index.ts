@@ -40,7 +40,10 @@ export {
   removeTierRow, sanitizeTierRows, shiftTierRow, updateTierRow, type TierRow,
 } from './tiers.js';
 export { tierListImage, type TierImageItem, type TierImageOptions, type TierImageRow } from './tierImage.js';
-export { StoryLines, VoiceLineList, type StoryLineView, type VoiceLineItem, type VoiceLineLabels } from './story.js';
+export {
+  StoryLines, VoiceLineList, ReadingSizeControl, READING_SIZES, readingSizeSetting, useReadingSize,
+  type StoryLineView, type VoiceLineItem, type VoiceLineLabels, type ReadingSizeLabels,
+} from './story.js';
 export {
   SceneFrame, SceneTextBox, SceneControls, useSceneStepper, useSceneTheater, sceneTextSetting,
   type SceneLine, type SceneStepper, type SceneStepperOptions, type SceneControlsLabels,

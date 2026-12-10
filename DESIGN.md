@@ -108,6 +108,8 @@ them.
 - **Game feel.** Titles use the game's display font (`SiteShell displayFont` + `fonts.css`), never in body text, tables or
   controls. `ambience` lays the game's art, blurred, under the top of the page; it is a site-checked safe-for-work
   picture, and it stays off in print and with High contrast.
+- A page that reads a script (story, scene, transcript) offers `ReadingSizeControl` and sizes its lines from
+  `useReadingSize`, so the text grows without zooming the layout. The size is one saved choice for the whole site.
 - A unit released lately or not out yet shows `UnitTile flag` (`new` within 14 days by `releasedWithin`, `upcoming`);
   a running event shows `TimeLeft`.
 - **Feedback** goes through `settings.feedback` (`FeedbackDialog`); the endpoint comes from the build environment, and

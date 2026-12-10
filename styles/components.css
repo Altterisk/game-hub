@@ -622,6 +622,12 @@ a.hub-tile:hover { border-color: var(--hub-accent-line); background: var(--hub-s
 .hub-live--ended { background: rgba(255, 255, 255, 0.06); color: var(--hub-text-subtle); }
 .hub-live__time { font-weight: 500; font-variant-numeric: tabular-nums; }
 
+.hub-reading-size { display: inline-flex; gap: 2px; align-items: center; }
+.hub-reading-size .hub-btn { min-width: 32px; padding: 0 8px; }
+.hub-reading-size__smaller { font-size: 11px; }
+.hub-reading-size__larger { font-size: 16px; }
+.hub-reading-size__value { font-variant-numeric: tabular-nums; }
+
 .hub-story { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 14px; }
 .hub-story p { margin: 0; }
 .hub-story__empty { margin: 0; color: var(--hub-text-subtle); font-size: 13px; }

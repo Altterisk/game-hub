@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { plainLink, type RenderLink } from './page.js';
+import { createSetting } from './persist.js';
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 
@@ -119,6 +120,50 @@ export function VoiceLineList({ items, playing, onPlay, onStop, lang, labels }: 
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Text size steps for reading a script, as a multiple of the reader's own size. */
+export const READING_SIZES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2] as const;
+
+/** The reader's chosen text size (one of READING_SIZES), saved for every story, scene and transcript on the site. */
+export const readingSizeSetting = createSetting<number>({
+  key: 'hub-reading-size',
+  initial: 1,
+  sanitize: (raw) => (typeof raw === 'number' && (READING_SIZES as readonly number[]).includes(raw) ? raw : 1),
+});
+
+/** [size, set]: multiply the reader's font size by `size` (`style={{ fontSize: `${size}em` }}`), so only the text grows. */
+export const useReadingSize = (): [number, (size: number) => void] => {
+  const [size, set] = readingSizeSetting.use();
+  return [size, set];
+};
+
+export interface ReadingSizeLabels {
+  /** The group's accessible name. */
+  group?: string;
+  smaller?: string;
+  larger?: string;
+  /** Title of the middle button, which shows the size and returns it to 100%. */
+  reset?: string;
+}
+
+/** Smaller / size / larger buttons for the text of a reader, unlike browser zoom leaving the page layout as it is. */
+export function ReadingSizeControl({ labels = {}, className }: { labels?: ReadingSizeLabels; className?: string }) {
+  const [size, setSize] = useReadingSize();
+  const k = READING_SIZES.indexOf(size as (typeof READING_SIZES)[number]);
+  const smaller = labels.smaller ?? 'Smaller text';
+  const larger = labels.larger ?? 'Larger text';
+  const pct = `${Math.round(size * 100)}%`;
+  return (
+    <div className={cx('hub-reading-size', className)} role="group" aria-label={labels.group ?? 'Text size'}>
+      <button type="button" className="hub-btn hub-btn--sm hub-reading-size__smaller" title={smaller} aria-label={smaller}
+        disabled={k <= 0} onClick={() => setSize(READING_SIZES[k - 1])}>A</button>
+      <button type="button" className="hub-btn hub-btn--sm hub-reading-size__value" title={labels.reset ?? 'Normal text size'}
+        aria-label={`${labels.reset ?? 'Normal text size'} (${pct})`} disabled={size === 1} onClick={() => setSize(1)}>{pct}</button>
+      <button type="button" className="hub-btn hub-btn--sm hub-reading-size__larger" title={larger} aria-label={larger}
+        disabled={k >= READING_SIZES.length - 1} onClick={() => setSize(READING_SIZES[k + 1])}>A</button>
     </div>
   );
 }
