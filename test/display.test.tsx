@@ -70,9 +70,10 @@ describe('settings: high contrast, internal ids, version', () => {
 });
 
 describe('UnitTile flag', () => {
-  it('draws the ribbon on the art with its kind and tooltip', () => {
+  it('puts the tag beside the title, off the art, with its kind and tooltip', () => {
     const { container } = render(<UnitTile title="A" art={<img alt="" />} flag={{ kind: 'new', label: 'New', title: 'Released 2026-12-02' }} />);
-    const flag = container.querySelector('.hub-unit-tile__art .hub-unit-tile__flag--new')!;
+    expect(container.querySelector('.hub-unit-tile__art .hub-unit-tile__flag')).toBeNull();
+    const flag = container.querySelector('.hub-unit-tile__head .hub-unit-tile__flag--new')!;
     expect(flag.textContent).toBe('New');
     expect(flag.getAttribute('title')).toBe('Released 2026-12-02');
   });

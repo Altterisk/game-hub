@@ -161,8 +161,8 @@ in through props or `labels`. Anything that renders a link takes `renderLink` (d
 - `UnitTile({ density, href, art, title, subtitle, id, start, end, corner, badges, owned, accent, active, renderLink })`:
   one unit card at three densities, `row` (icon + text, for long catalogues), `portrait` (art first) and `icon`
   (square art + caption). `start` / `end` / `corner` overlay the art; `accent` sets the hover border. Lay tiles out
-  with `UnitGrid({ density })`. `flag={{ kind: 'new' | 'upcoming', label, title }}` puts a small ribbon on the art
-  (lower left; centred under the icon in `row`); `releasedWithin(date, now, days = 14)` (`/time`) decides "new".
+  with `UnitGrid({ density })`. `flag={{ kind: 'new' | 'upcoming', label, title }}` puts a small tag beside the title
+  (never on the art, so it hides none of it); `releasedWithin(date, now, days = 14)` (`/time`) decides "new".
 - `InfoBox({ art, artHeight, variants, rows, accent, children })`: a unit page's side card (art, variant switch,
   label/value `<dl>`, footer).
 - `ChipSearch({ options, selected, onToggle, placeholder, limit })`: a filter row for 100+ options; chosen chips first,

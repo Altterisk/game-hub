@@ -40,13 +40,13 @@ export interface UnitTileProps {
   meta?: ReactNode;
   /** Tooltip for the whole tile: details that are not on its face. */
   hint?: string;
-  /** A small ribbon on the art's lower left: a unit released lately (`new`) or not out yet (`upcoming`). */
+  /** A small tag beside the title (never on the art): a unit released lately (`new`) or not out yet (`upcoming`). */
   flag?: UnitFlag;
 }
 
 export interface UnitFlag {
   kind: 'new' | 'upcoming';
-  /** The ribbon's text ("New", "Upcoming"). */
+  /** The tag's text ("New", "Upcoming"). */
   label: ReactNode;
   /** Tooltip, e.g. the release date. */
   title?: string;
@@ -75,9 +75,12 @@ export function UnitTile({
       {start && <span className="hub-unit-tile__start">{start}</span>}
       {(end || ownedMark) && <span className="hub-unit-tile__end">{end}{ownedMark}</span>}
       {corner && <span className="hub-unit-tile__corner">{corner}</span>}
-      {flag && <span className={`hub-unit-tile__flag hub-unit-tile__flag--${flag.kind}`} title={flag.title}>{flag.label}</span>}
     </>
   );
+  // Sits beside the title, never on the art, so it hides none of the picture.
+  const flagMark = flag
+    ? <span className={`hub-unit-tile__flag hub-unit-tile__flag--${flag.kind}`} title={flag.title}>{flag.label}</span>
+    : null;
   const body = density === 'row'
     ? (
       <>
@@ -85,6 +88,7 @@ export function UnitTile({
         <span className="hub-unit-tile__text">
           <span className="hub-unit-tile__head">
             <span className="hub-unit-tile__title">{title}</span>
+            {flagMark}
             {id !== undefined && <span className="hub-unit-tile__id">{id}</span>}
           </span>
           {subtitle && <span className="hub-unit-tile__subtitle">{subtitle}</span>}
@@ -97,7 +101,9 @@ export function UnitTile({
       <>
         <span className="hub-unit-tile__art">{art}{overlays}</span>
         <span className="hub-unit-tile__text">
-          <span className="hub-unit-tile__title">{title}</span>
+          {flagMark
+            ? <span className="hub-unit-tile__head"><span className="hub-unit-tile__title">{title}</span>{flagMark}</span>
+            : <span className="hub-unit-tile__title">{title}</span>}
           {density === 'portrait' && (subtitle || !onArt) && <span className="hub-unit-tile__subtitle">{subtitle}</span>}
           {density === 'portrait' && meta && <span className="hub-unit-tile__meta">{meta}</span>}
           {density === 'portrait' && (badges || id !== undefined) && (
