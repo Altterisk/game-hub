@@ -2,7 +2,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  attachPanZoom, attachmentBounds, createPixiApp, fixNoScaleYDown, guardClippingSlot, loadSpineAtlas, playOnce, mappedSourcePixelScale, percentileScale, readSkeletonFile, zoomAt,
+  attachPanZoom, attachmentBounds, createPixiApp, fixNoScaleYDown, guardClippingSlot, loadSpineAtlas, loadTexture, playOnce, mappedSourcePixelScale, percentileScale, readSkeletonFile, zoomAt,
   type Transformable,
 } from '../src/spine';
 
@@ -101,6 +101,33 @@ describe('spine loading with injected modules', () => {
     const atlas = new TextureAtlas('');
     expect(await readSkeletonFile({ spine, atlas }, files, 'rig.json')).toEqual({ kind: 'json', j: { a: 1 }, scale: 1 });
     expect(await readSkeletonFile({ spine, atlas, scale: 0.5 }, files, 'rig.skel')).toEqual({ kind: 'bin', n: 3, scale: 0.5 });
+  });
+});
+
+describe('loadTexture', () => {
+  it('shrinks an image over the GPU texture limit once, keeping its alpha mode', async () => {
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ MAX_TEXTURE_SIZE: 3379, getParameter: () => 4096, getExtension: () => null } as never);
+    const create = vi.fn(async (_: unknown, o: ImageBitmapOptions) => ({ width: o.resizeWidth, height: o.resizeHeight }));
+    vi.stubGlobal('createImageBitmap', create);
+    const make = (width: number, height: number, alphaMode: string) => ({
+      source: { resource: { width, height, close: vi.fn() }, alphaMode, update: vi.fn() },
+    });
+    const files = new Map([['a.png', new NodeBlob(['a']) as unknown as Blob]]);
+    const load = (texture: unknown) => loadTexture({ Assets: { load: async () => texture } }, 'big', files, 'a.png');
+
+    const big = make(8192, 4096, 'premultiplied-alpha');
+    await Promise.all([load(big), load(big)]);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][1]).toMatchObject({ resizeWidth: 4096, resizeHeight: 2048, premultiplyAlpha: 'none' });
+    expect(big.source.resource).toMatchObject({ width: 4096, height: 2048 });
+    expect(big.source.update).toHaveBeenCalledTimes(1);
+
+    const fits = make(4096, 4096, 'premultiply-alpha-on-upload');
+    await load(fits);
+    expect(create).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    getContext.mockRestore();
   });
 });
 

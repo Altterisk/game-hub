@@ -7,9 +7,48 @@ export { binarySkeletonVersion, isSpine41, readSkeletonBinary41, upgradeSkeleton
 export type PixiModule = any;
 export type SpineModule = any;
 
+// Every WebGL2 device supports at least this texture size.
+const MIN_TEXTURE_LIMIT = 2048;
+let textureLimit: number | undefined;
+
+function maxTextureSize(): number {
+  if (textureLimit === undefined) {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    textureLimit = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) as number : Infinity;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  return textureLimit;
+}
+
+// A texture over the GPU limit fails to upload and samples as opaque black.
+async function shrinkToLimit(source: any): Promise<void> {
+  const bitmap = source?.resource;
+  if (!bitmap || Math.max(bitmap.width, bitmap.height) <= MIN_TEXTURE_LIMIT) return;
+  const scale = maxTextureSize() / Math.max(bitmap.width, bitmap.height);
+  if (scale >= 1) return;
+  const resized = await createImageBitmap(bitmap, {
+    resizeWidth: Math.max(1, Math.floor(bitmap.width * scale)),
+    resizeHeight: Math.max(1, Math.floor(bitmap.height * scale)),
+    resizeQuality: 'high',
+    premultiplyAlpha: source.alphaMode === 'premultiplied-alpha' ? 'none' : 'default',
+  });
+  source.resource = resized;
+  source.update();
+  bitmap.close?.();
+}
+
+const shrinking = new WeakMap<object, Promise<void>>();
+
 // A blob: URL has no extension, so PIXI's parser must be named or no texture is returned.
-export function loadTexture(PIXI: PixiModule, name: string, files: ArchiveFiles, filename: string, data?: object): Promise<any> {
-  return PIXI.Assets.load({ src: urlFor(name, files, filename), loadParser: 'loadTextures', ...(data ? { data } : {}) });
+export async function loadTexture(PIXI: PixiModule, name: string, files: ArchiveFiles, filename: string, data?: object): Promise<any> {
+  const texture = await PIXI.Assets.load({ src: urlFor(name, files, filename), loadParser: 'loadTextures', ...(data ? { data } : {}) });
+  if (texture && typeof texture === 'object') {
+    let pending = shrinking.get(texture);
+    if (!pending) shrinking.set(texture, pending = shrinkToLimit(texture.source));
+    await pending;
+  }
+  return texture;
 }
 
 export interface SpineAtlasOptions {
