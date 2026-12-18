@@ -299,7 +299,10 @@ a.hub-panel:hover, .hub-panel--link:hover { text-decoration: none; border-color:
     position: absolute;
     left: 0;
     top: 5px;
-    width: 72px;
+    width: 80px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     color: var(--hub-text-subtle);
     font-size: 10.5px;
     font-weight: 700;

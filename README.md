@@ -122,7 +122,8 @@ Effect-index pieces (a page that lists who has an effect):
   the accent) and a body. Lay cards out with `.hub-group-grid` (two-up at desktop width, one-up
   on phones) or `.hub-group-grid--wide` (always one-up).
 - `.hub-table--stack`: opt-in phone layout for any table. Under 600px each row becomes a card
-  and each `td` shows its column name from `data-label`. Works without `.hub-table`.
+  and each `td` shows its column name from `data-label` (one line, cut with an ellipsis past 80px). A cell's
+  own inline padding overrides the label gutter, so put cell padding in a class. Works without `.hub-table`.
 
 ### Page parts (v0.4.0, root export, styled by `components.css`)
 
@@ -338,7 +339,8 @@ From a CommonJS script, load it with `await import('@altterisk/game-hub/build')`
   inline in `<head>` so they apply before the first paint (`motionInitScript` is the same script).
 - `menu: [{ title?, items: [{ href, label, active }] }]` on `SiteShell` or `HubBar`: below 768px the
   nav row and actions give way to a menu button opening a left drawer with the actions on top and
-  every link below (`renderLink` for the router link). It closes on a link, Escape, the overlay or a
+  every link below (`renderLink` for the router link), with room under the last link for the phone's
+  bottom bar and safe area. It closes on a link, Escape, the overlay or a
   wider screen. The actions render in both places, so keep one-off dialogs out of them. Labels
   `menu`, `closeMenu` in `barLabels`.
 - `sidebar` on `SiteShell`: from 1280px the `menu` groups become a collapsible left rail (item `icon`:
