@@ -7,11 +7,10 @@ const root = process.cwd();
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const flags = Object.fromEntries(process.argv.slice(2).map((arg) => arg.replace(/^--/, '').split('=')));
 const list = (v) => (v === undefined ? undefined : v.split(',').filter(Boolean));
-const config = { prefix: '', css: ['styles'], src: ['src'], chakra: false, ...(pkg.hubDesign ?? {}) };
+const config = { prefix: '', css: ['styles'], src: ['src'], ...(pkg.hubDesign ?? {}) };
 if (flags.prefix) config.prefix = flags.prefix;
 if (flags.css !== undefined) config.css = list(flags.css);
 if (flags.src !== undefined) config.src = list(flags.src);
-if (flags.chakra !== undefined) config.chakra = flags.chakra !== 'false';
 if (!config.prefix) {
   console.error('hub-design-check: set "hubDesign": { "prefix": "<site>" } in package.json');
   process.exit(2);
@@ -25,7 +24,6 @@ const LITERAL_COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i;
 const LOCAL_Z_MAX = 10;
 
 const CODE_RULES = [
-  ...(config.chakra ? [] : [{ id: 'no-chakra', re: /from\s+['"](?:@chakra-ui\/|@emotion\/|framer-motion)/, fix: 'import components from @altterisk/game-hub/ui' }]),
   { id: 'spine-atlas', re: /\bnew\s+(?:\w+\.)?TextureAtlas\(|\bSpineTexture\.from\(/, fix: 'loadSpineAtlas or loadSkeletonData from /spine' },
   { id: 'spine-skeleton', re: /\bnew\s+(?:\w+\.)?Skeleton(?:Binary|Json)\(/, fix: 'readSkeletonFile or loadSkeletonData from /spine' },
   { id: 'clipping-guard', re: /currentClippingSlot/, fix: 'guardClippingSlot from /spine' },

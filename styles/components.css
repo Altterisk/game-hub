@@ -1,4 +1,4 @@
-/* Shared component classes for plain-CSS pages; the Chakra theme mirrors these looks. */
+/* Shared component classes for plain-CSS pages. */
 .hub-main {
   max-width: var(--hub-max-width);
   margin: 0 auto;

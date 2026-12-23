@@ -4,7 +4,7 @@ import {
 import { createPortal } from 'react-dom';
 import { element, themeClasses, useUIProps, type ThemingProps, type UIProps } from './base.js';
 import { cx, HEADING_SIZES, mapResponsive, valueAt, type Breakpoint, type Responsive } from './system.js';
-import { UI_TOKENS } from './tokens.gen.js';
+import { UI_TOKENS } from './tokens.js';
 
 export const Box = element('Box', 'div');
 export const Spacer = element('Spacer', 'div', 'ui-spacer');

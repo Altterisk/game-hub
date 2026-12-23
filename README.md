@@ -1,7 +1,7 @@
 # game-hub
 
 Shared shell for the altterisk.cc game sites: top bar with game switcher, footer,
-design tokens, a Chakra theme and plain-CSS component classes, plus the hub landing
+design tokens, a UI kit and plain-CSS component classes, plus the hub landing
 page at `hub.altterisk.cc`.
 
 Each game site stays in its own repo with its own build, data and deploy. They only
@@ -21,18 +21,17 @@ another.
 | Import | Use |
 |---|---|
 | `@altterisk/game-hub` | `HubBar`, `HubFooter`, `GameMark`, `GameIcon`, `GAMES`, `tokens`, `accentScale`, and the list components below |
-| `@altterisk/game-hub/chakra` | `hubChakraTheme(game)` → pass to Chakra v2 `extendTheme` |
 | `@altterisk/game-hub/hub.css` | Tokens as CSS variables, bar, switcher, footer. **Every site imports this.** |
 | `@altterisk/game-hub/fonts.css` | Display fonts for titles, one per game (Latin only, SIL OFL, licences beside the files). Import it with `SiteShell displayFont`. |
 | `@altterisk/game-hub/base.css` | Global element defaults (plain-CSS sites only) |
-| `@altterisk/game-hub/components.css` | `.hub-panel`, `.hub-btn`, `.hub-input`, `.hub-table`, `.hub-tabs`, `.hub-badge`, `.hub-chip`, `.hub-pager`… Only `hub-*` classes and no element resets, so Chakra sites can import it too (needed for the list components). |
+| `@altterisk/game-hub/components.css` | `.hub-panel`, `.hub-btn`, `.hub-input`, `.hub-table`, `.hub-tabs`, `.hub-badge`, `.hub-chip`, `.hub-pager`… Only `hub-*` classes and no element resets (needed for the list components). |
 | `@altterisk/game-hub/codec` | Binary share/restore codes (see below) |
 | `@altterisk/game-hub/data` | JSON loader and URL helpers |
 | `@altterisk/game-hub/persist` | Versioned localStorage, plan-file export/import, one-time notices |
 | `@altterisk/game-hub/filters` | Tri-state filters, text search, URL-backed list state |
 | `@altterisk/game-hub/archive` | `.tar.br` asset archives (needs `brotli-dec-wasm` in the site) |
 | `@altterisk/game-hub/meta`, `/meta/dom`, `/meta/next`, `/build`, `/time`, `/audio`, `/text` | SEO head tags and build files, event phases, one-at-a-time audio, game-text markup (see "Framework modules") |
-| `@altterisk/game-hub/ui`, `/ui.css`, `/ui-reset.css` | Chakra-compatible components and style props without Chakra (see "UI kit") |
+| `@altterisk/game-hub/ui`, `/ui.css`, `/ui-reset.css` | Components and style props (see "UI kit") |
 | `@altterisk/game-hub/spine` | Pixi/Spine viewer primitives (the site passes its own `pixi.js` and `spine-pixi-v8`) |
 | `@altterisk/game-hub/viewer` | Viewer chrome on `/ui`: labelled control panel pieces, layer panel, `ViewerShell`, `CanvasStage` |
 | `@altterisk/game-hub/capture` | Canvas record/save: `useCanvasCapture`, `ExportControls`, animated WebP/APNG/GIF encoders (needs `gifenc` in the site) |
@@ -128,7 +127,7 @@ Effect-index pieces (a page that lists who has an effect):
 ### Page parts (v0.4.0, root export, styled by `components.css`)
 
 Shared layout pieces for pages every site has (stage hub and detail, unit detail, entity
-lists, collections). Plain React, so plain-CSS and Chakra sites both use them; all text comes
+lists, collections). Plain React; all text comes
 in through props or `labels`. Anything that renders a link takes `renderLink` (default
 `plainLink`, a plain `<a>`), e.g. `({ href, ...p }) => <Link to={href} {...p} />` or
 `({ href, ...p }) => <NextLink href={href} {...p} />`. Full comparison and adoption plan:
@@ -253,7 +252,7 @@ interrupt), `attachmentBounds(spineObject, spine)` (region and mesh attachments 
 
 ### `/viewer`
 
-Components for a viewer's control panel, built on `/ui` (no Chakra) since v0.6.0. Colours use `accent.*`; all text comes in through props.
+Components for a viewer's control panel, built on `/ui` since v0.6.0. Colours use `accent.*`; all text comes in through props.
 
 - `ViewerShell({ stage, panel, height, theater, onTheaterChange, labels })`: stage beside a
   scrolling panel on `lg`+, stacked on phones; theatre mode fills the window with the stage
@@ -406,25 +405,22 @@ From a CommonJS script, load it with `await import('@altterisk/game-hub/build')`
     buttons), Theater, Close; `translate="no"`.
   - `useSceneTheater(ref)` → `[on, toggle]`: element fullscreen where available (landscape
     lock on phones), else `on` for a full-window overlay the site styles.
-## UI kit (`/ui`, v0.6.0): Chakra-free components
+## UI kit (`/ui`, v0.6.0)
 
-`@altterisk/game-hub/ui` replaces Chakra UI v2 with the same component names and props,
-so moving a site off Chakra is mostly an import swap (`@chakra-ui/react` and
-`@chakra-ui/icons` → `@altterisk/game-hub/ui`). There is no runtime styling engine: no
-emotion, no framer-motion.
+`@altterisk/game-hub/ui` is the sites' component library. There is no runtime styling
+engine: looks come from static classes in `ui.css`.
 
-**CSS.** Import once, in this order: `ui-reset.css` (Chakra's element reset, MIT), `ui.css`,
-then `hub.css` and `components.css`. `ui.css` is generated: `npm run gen:ui` (after
-`build:lib`) compiles the hub Chakra theme (Chakra defaults + `hubChakraTheme`) into static
-classes. Change looks in `src/chakra.ts` or `scripts/gen-ui.mjs`, never in `ui.css`.
+**CSS.** Import once, in this order: `ui-reset.css` (element reset, MIT), `ui.css`,
+then `hub.css` and `components.css`. Change looks in `ui.css`; the scales style props
+resolve against are in `src/ui/tokens.ts`.
 - Accent colours are CSS variables per `[data-game]`, so one stylesheet serves every site.
-- Dark mode only (`_dark` theme values are merged in, `_light` dropped).
+- Dark mode only.
 
-**Style props.** Chakra names and theme tokens (`p={4}`, `color="gray.500"`,
+**Style props.** Theme tokens (`p={4}`, `color="gray.500"`,
 `bg="accent.300"`, `fontSize="sm"`, `borderRadius="md"`, `bgGradient="linear(to-t, …)"`):
 - Single values become inline styles.
 - Responsive values (`{ base, md }` or arrays) become `--r-<prop>-<bp>` variables plus
-  generated classes, for the props listed in `RESPONSIVE` in the generator.
+  classes in `ui.css`, for the props `UI_TOKENS.responsive` lists.
 - `_hover`, `_focus`, `_focusVisible`, `_active`, `_disabled`, `_placeholder`, `_groupHover`,
   `_selected` and `_checked` work for the props states usually change (`STATE_PROPS`).
 - `sx` takes flat style props only. Nested selectors and media queries go in site CSS.
@@ -436,7 +432,7 @@ classes. Change looks in `src/chakra.ts` or `scripts/gen-ui.mjs`, never in `ui.c
   `Heading` (responsive `size` works), `Link`, `Image` (`fallback`, `fallbackSrc`), `Portal`,
   `Collapse`, `VisuallyHidden`.
 - Controls: `Button`, `IconButton`, `ButtonGroup`, `CloseButton`, `Badge`, `Tag*`, `Spinner`,
-  `Avatar`, `Icon` and the Chakra icon set (`ChevronDownIcon`, …).
+  `Avatar`, `Icon` and an icon set (`ChevronDownIcon`, …).
 - Forms: `Input`, `InputGroup` with elements and addons, `Textarea`, `Select`, `Checkbox`,
   `NumberInput*`, `useNumberInput`, `Slider*`.
 - Overlays: `Tooltip`, `Popover*` (click or hover), `Menu*`, `Modal*` (focus moves to the
@@ -446,21 +442,16 @@ classes. Change looks in `src/chakra.ts` or `scripts/gen-ui.mjs`, never in `ui.c
 - Hooks: `useDisclosure`, `useClipboard`, `useBreakpointValue`, `useMediaQuery`,
   `useToast` + `<Toaster />`.
 
-**Behaviour that matches Chakra on purpose:**
+**Behaviour:**
 - `Stack` spaces children with sibling margins (classes per space token and breakpoint;
   off-scale values fall back to `gap`).
-- `Stack`/`Wrap` spacing and `AspectRatio` fill win over a child's own style props, as in Chakra.
+- `Stack`/`Wrap` spacing and `AspectRatio` fill win over a child's own style props.
 - Tabs and accordion items find their index through the direct child they sit in, so
   wrapper components work.
 - Themed parts carry `ui-<component>__<part>` plus `ui-<component>--size-<s>`,
   `--<variant>` and `--<variant>-<scheme>`.
 
-**Not supported:** `extendTheme`, color-mode switching, framer motion props, theme
-`layerStyle`/`textStyle`.
-
-`/viewer` is built on `/ui` since v0.6.0, so it no longer needs Chakra. `/chakra`
-(`hubChakraTheme`) stays for sites still on Chakra; `@chakra-ui/react` is a dev dependency here
-only because the generator reads its theme.
+**Not supported:** color-mode switching, motion props, theme `layerStyle`/`textStyle`.
 ## Wiring
 
 ### Aigis (Vite + React Router)
@@ -488,13 +479,14 @@ Chrome text defaults to English. Translate it with `labels` on `HubBar`
 `allGames`). Pass `homeHref` when the site is served under a base path; the
 switcher's own-site entry and the default home link use it.
 
-### LOMapR / MAD (Next pages router + Chakra)
+### LOMapR / MAD (Next pages router)
 
 ```tsx
 // pages/_app.tsx
+import '@altterisk/game-hub/ui-reset.css';
+import '@altterisk/game-hub/ui.css';
 import '@altterisk/game-hub/hub.css';
-import { hubChakraTheme } from '@altterisk/game-hub/chakra';
-const theme = extendTheme(hubChakraTheme('lo'), { /* site-only overrides */ });
+import '@altterisk/game-hub/components.css';
 
 // components/layout.tsx
 <HubBar
@@ -519,7 +511,8 @@ Layer tokens (v0.10.0): `--hub-z-sticky`, `--hub-z-dropdown`, `--hub-z-skip`, `-
 ## Adding a game
 
 Add an entry to `GAMES` in `src/games.ts` (with `rights` when the rights holder is known), its accent to `styles/hub.css`
-(`[data-game="…"]`) and `GameId`, tag a release. Each site picks up the new switcher
+(`[data-game="…"]`), its `[data-game="…"]` blocks to `styles/ui.css` (copy another game's and
+put in the new accent scale from `accentScale`) and `GameId`, tag a release. Each site picks up the new switcher
 entry when it bumps its pin.
 
 ## Hub page and demo

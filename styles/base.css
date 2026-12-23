@@ -1,4 +1,4 @@
-/* Global element defaults for plain-CSS sites; Chakra sites get these from hubChakraTheme. */
+/* Global element defaults for plain-CSS sites. */
 *, *::before, *::after { box-sizing: border-box; }
 
 html { color-scheme: dark; }

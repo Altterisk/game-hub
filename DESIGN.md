@@ -20,7 +20,6 @@ data, routes, copy and the few styles that are about its game.
    | `prefix` | the site's class and token prefix (`mad`, `oshiro`, `taimanin`, …) |
    | `css` | folders holding the site's stylesheets |
    | `src` | folders holding the site's code |
-   | `chakra` | `true` only for a site still on Chakra UI; turns off `no-chakra` |
 
 2. Run `npm run lint:design` in CI, next to the type check.
 3. If the site already breaks rules, record them once with `npm run lint:design -- --write-baseline`.
@@ -28,7 +27,7 @@ data, routes, copy and the few styles that are about its game.
    one has dropped so the baseline can be rewritten smaller. A baseline only shrinks.
 4. Point the site's agent notes (`CLAUDE.md`, `AGENTS.md`) at this file.
 
-Flags override the config for a one-off run: `--prefix=x --css=a,b --src=c --chakra=true`.
+Flags override the config for a one-off run: `--prefix=x --css=a,b --src=c`.
 
 ## Tokens
 
@@ -72,8 +71,7 @@ them.
 
 ## Components
 
-- Components come from `@altterisk/game-hub/ui` (Chakra's names and props, no runtime styling engine). Not from
-  `@chakra-ui/*`, `@emotion/*` or `framer-motion`.
+- Components come from `@altterisk/game-hub/ui` (no runtime styling engine).
 - Page parts come from the root export: `PageHeader`, `Breadcrumbs`, `Panel`, `UrlTabs`, `ListToolbar`, `FilterPanel`,
   `EntityTile`, `StageCard`, `RewardGrid`, `LoadState`, `EmptyState`, `Lightbox`, `BackupPanel`, `StoryLines`,
   `VoiceLineList`, the scene player parts.
@@ -176,7 +174,6 @@ the rest.
 | `css-color` | a hex, `rgb()`, `hsl()` or named colour in a declaration that is not a custom property | `var(--hub-*)` or a site token |
 | `css-z-index` | a `z-index` above 10 | `var(--hub-z-*)` |
 | `css-prefix` | a class or keyframes name without the site prefix that is not a `hub-`, `ui-`, `r-` or `is-` class | rename with the prefix |
-| `no-chakra` | an import from `@chakra-ui/*`, `@emotion/*`, `framer-motion` | `@altterisk/game-hub/ui` |
 | `spine-atlas` | `new TextureAtlas(`, `SpineTexture.from(` | `loadSpineAtlas`, `loadSkeletonData` |
 | `spine-skeleton` | `new SkeletonBinary(`, `new SkeletonJson(` | `readSkeletonFile`, `loadSkeletonData` |
 | `clipping-guard` | touching `currentClippingSlot` | `guardClippingSlot` |

@@ -153,7 +153,7 @@ const NumberInputContext = createContext<NumberCtx | null>(null);
 const roundTo = (n: number, precision?: number) => (precision === undefined ? n : Number(n.toFixed(precision)));
 const decimals = (n: number) => (String(n).split('.')[1] ?? '').length;
 
-/** Number field with steppers; `onChange(valueAsString, valueAsNumber)` like Chakra's. */
+/** Number field with steppers; `onChange(valueAsString, valueAsNumber)`. */
 export const NumberInput = forwardRef<any, Omit<UIProps, 'onChange' | 'defaultValue' | 'value' | 'onBlur'> & ThemingProps & {
   value?: string | number; defaultValue?: string | number; min?: number; max?: number; step?: number; precision?: number;
   onChange?: (valueAsString: string, valueAsNumber: number) => void; keepWithinRange?: boolean; clampValueOnBlur?: boolean;
@@ -315,7 +315,7 @@ export function useFormId(id?: string) {
   return id ?? auto;
 }
 
-/** Headless number input like Chakra's: prop getters for a field and two step buttons. */
+/** Headless number input: prop getters for a field and two step buttons. */
 export function useNumberInput({ value, defaultValue, min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER, step = 1, onChange, isDisabled }: {
   value?: string | number; defaultValue?: string | number; min?: number; max?: number; step?: number;
   onChange?: (valueAsString: string, valueAsNumber: number) => void; isDisabled?: boolean;

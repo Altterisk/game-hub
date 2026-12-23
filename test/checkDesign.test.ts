@@ -40,11 +40,11 @@ describe('hub-design-check', () => {
   it('reports each broken rule with its line', () => {
     const dir = site({
       'styles/site.css': '.card { color: #fff; z-index: 1500; }\n@keyframes spin { to { opacity: 1; } }\n',
-      'src/a.tsx': "import { Box } from '@chakra-ui/react';\nconst atlas = new TextureAtlas(text);\n<Box zIndex={1400} />\n",
+      'src/a.tsx': "import { Box } from '@altterisk/game-hub/ui';\nconst atlas = new TextureAtlas(text);\n<Box zIndex={1400} />\n",
     });
     const { code, out } = check(dir);
     expect(code).toBe(1);
-    for (const rule of ['css-prefix', 'css-color', 'css-z-index', 'no-chakra', 'spine-atlas', 'z-index']) expect(out).toContain(rule);
+    for (const rule of ['css-prefix', 'css-color', 'css-z-index', 'spine-atlas', 'z-index']) expect(out).toContain(rule);
     expect(out).toContain('src/a.tsx:2  spine-atlas');
   });
 

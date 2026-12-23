@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { UI_TOKENS } from './tokens.gen.js';
+import { UI_TOKENS } from './tokens.js';
 
 export type Breakpoint = 'base' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 const BPS: Breakpoint[] = ['base', 'sm', 'md', 'lg', 'xl', '2xl'];
@@ -24,7 +24,7 @@ type StyleValue = string | number | null | undefined | false;
 
 type StateStyle = { [K in keyof typeof UI_TOKENS.props]?: StyleValue };
 
-/** Every Chakra-style prop the kit understands, the pseudo-state props and `noOfLines`. */
+/** Every style prop the kit understands, the pseudo-state props and `noOfLines`. */
 export type StyleProps = {
   [K in keyof typeof UI_TOKENS.props]?: Responsive<StyleValue>;
 } & {
@@ -50,7 +50,7 @@ const GRADIENT_DIR: Record<string, string> = {
   'to-t': 'to top', 'to-tr': 'to top right', 'to-r': 'to right', 'to-br': 'to bottom right', 'to-b': 'to bottom', 'to-bl': 'to bottom left', 'to-l': 'to left', 'to-tl': 'to top left',
 };
 
-/** Chakra's `linear(to-t, gray.900 30%, transparent)` → a CSS gradient with theme colours. */
+/** `linear(to-t, gray.900 30%, transparent)` → a CSS gradient with theme colours. */
 export function resolveGradient(v: string): string {
   const m = /^(linear|radial)\((.*)\)$/.exec(v.trim());
   if (!m) return v;

@@ -138,7 +138,7 @@ function initials(name: string) {
   return first && last ? `${first.charAt(0)}${last.charAt(0)}` : first?.charAt(0) ?? '';
 }
 
-// Same colour-from-name idea as Chakra's Avatar: a stable hue per name.
+// A stable hue per name.
 function nameColor(name: string) {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
