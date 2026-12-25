@@ -126,7 +126,8 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
  * tab row already used the key). Renders nothing when the reader did not come from a list.
  * `navigate` is the site's router push, used by the keys.
  */
-export function UnitNeighbors({ listKey, id, hrefFor, titleFor, navigate, renderLink = plainLink, labels, className }: {
+export function UnitNeighbors({ listKey, id, hrefFor, titleFor, navigate, renderLink = plainLink, labels, className,
+  buttons = true, swipe = false }: {
   listKey: string;
   id: string | number;
   hrefFor: (id: string) => string;
@@ -136,6 +137,10 @@ export function UnitNeighbors({ listKey, id, hrefFor, titleFor, navigate, render
   renderLink?: RenderLink;
   labels?: Partial<UnitNeighborsLabels>;
   className?: string;
+  /** false: only the way back and the place in the list; the keys (and `swipe`) still move. */
+  buttons?: boolean;
+  /** A horizontal swipe on a touch screen moves too: right to left is next, left to right previous. */
+  swipe?: boolean;
 }) {
   const l = { ...DEFAULT_LABELS, ...labels };
   const n = useNeighbors(listKey, id);
@@ -153,17 +158,64 @@ export function UnitNeighbors({ listKey, id, hrefFor, titleFor, navigate, render
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [n, navigate, hrefFor]);
+  useEffect(() => {
+    if (!n || !navigate || !swipe) return;
+    let start: { x: number; y: number; t: number } | null = null;
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      start = e.touches.length === 1 && !swipeOwned(e.target) ? { x: t.clientX, y: t.clientY, t: e.timeStamp } : null;
+    };
+    const onEnd = (e: TouchEvent) => {
+      const s = start;
+      start = null;
+      const t = e.changedTouches[0];
+      if (!s || !t || document.querySelector('[aria-modal="true"]')) return;
+      const way = swipeDirection(t.clientX - s.x, t.clientY - s.y, e.timeStamp - s.t, window.innerWidth);
+      const target = way === 'next' ? n.next : way === 'prev' ? n.prev : undefined;
+      if (target) navigate(hrefFor(target));
+    };
+    const cancel = () => { start = null; };
+    document.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('touchend', onEnd, { passive: true });
+    document.addEventListener('touchcancel', cancel, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onStart);
+      document.removeEventListener('touchend', onEnd);
+      document.removeEventListener('touchcancel', cancel);
+    };
+  }, [n, navigate, hrefFor, swipe]);
   if (!n) return null;
+  const cls = ['hub-neighbors', buttons ? '' : 'hub-neighbors--compact', className].filter(Boolean).join(' ');
   return (
-    <nav className={className ? `hub-neighbors ${className}` : 'hub-neighbors'} aria-label={l.nav}>
+    <nav className={cls} aria-label={l.nav}>
       {renderLink({ href: n.listHref, className: 'hub-btn hub-btn--sm hub-btn--ghost hub-neighbors__back', children: <>← {l.back}</> })}
       <span className="hub-neighbors__pos">{l.of(n.index, n.total)}</span>
-      {n.prev
+      {buttons && (n.prev
         ? renderLink({ href: hrefFor(n.prev), className: 'hub-btn hub-btn--sm', title: titleFor?.(n.prev), children: <>‹ {l.prev}</> })
-        : <span className="hub-btn hub-btn--sm hub-neighbors__off" aria-disabled="true">‹ {l.prev}</span>}
-      {n.next
+        : <span className="hub-btn hub-btn--sm hub-neighbors__off" aria-disabled="true">‹ {l.prev}</span>)}
+      {buttons && (n.next
         ? renderLink({ href: hrefFor(n.next), className: 'hub-btn hub-btn--sm', title: titleFor?.(n.next), children: <>{l.next} ›</> })
-        : <span className="hub-btn hub-btn--sm hub-neighbors__off" aria-disabled="true">{l.next} ›</span>}
+        : <span className="hub-btn hub-btn--sm hub-neighbors__off" aria-disabled="true">{l.next} ›</span>)}
     </nav>
   );
+}
+
+/**
+ * A finished touch as a page swipe: mostly sideways, long enough (a fifth of the screen, at least 60px) and quick
+ * (under 700ms), so a scroll, a tap or a slow drag never turns the page.
+ */
+export function swipeDirection(dx: number, dy: number, ms: number, width: number): 'next' | 'prev' | null {
+  if (ms > 700 || Math.abs(dx) < Math.max(60, width / 5) || Math.abs(dy) > Math.abs(dx) / 2) return null;
+  return dx < 0 ? 'next' : 'prev';
+}
+
+/** A touch that starts on something that uses sideways moves itself: a field, a slider, a canvas, a sideways scroller. */
+function swipeOwned(target: EventTarget | null): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
+    if (/^(INPUT|TEXTAREA|SELECT|CANVAS)$/.test(el.tagName) || (el as HTMLElement).isContentEditable) return true;
+    if (el.getAttribute('role') === 'slider' || el.closest('[data-no-swipe]') === el) return true;
+    const ox = getComputedStyle(el).overflowX;
+    if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth) return true;
+  }
+  return false;
 }

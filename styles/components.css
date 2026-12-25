@@ -1110,6 +1110,7 @@ button.hub-query-code:hover { background: var(--hub-surface-hover); }
 /* ---- Previous / next in the list the reader came from (UnitNeighbors) ---- */
 .hub-neighbors { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
 .hub-neighbors__back { margin-right: auto; }
+.hub-neighbors--compact .hub-neighbors__back { margin-right: 0; }
 .hub-neighbors__pos { color: var(--hub-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; padding: 0 4px; }
 .hub-neighbors__off { opacity: 0.4; cursor: default; }
 .hub-neighbors .hub-btn:hover { text-decoration: none; }

@@ -71,7 +71,7 @@ export {
   FeedbackDialog, sendFeedback, validateFeedback, feedbackCooldown, FEEDBACK_LIMITS,
   type FeedbackConfig, type FeedbackPayload, type FeedbackResult, type FeedbackKind, type FeedbackLabels,
 } from './feedback.js';
-export { UnitNeighbors, useNeighbors, useListContext, type Neighbors, type UnitNeighborsLabels } from './neighbors.js';
+export { UnitNeighbors, useNeighbors, useListContext, swipeDirection, type Neighbors, type UnitNeighborsLabels } from './neighbors.js';
 export {
   splitLanguagePath, languagePath, languageBase, browserLanguage, savedLanguage, pickLanguage, languageInitScript,
   languageAlternates, BOT_PATTERN, type LanguageConfig, type LanguagePick,

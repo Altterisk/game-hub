@@ -113,7 +113,8 @@ them.
 - **Feedback** goes through `settings.feedback` (`FeedbackDialog`); the endpoint comes from the build environment, and
   with none the button does not show. Limits are in `FEEDBACK_LIMITS`, mirrored by the endpoint.
 - A unit page reached from a list shows `UnitNeighbors` (previous, next, back to the same filtered list and scroll);
-  the list calls `useListContext` with the ids it shows.
+  the list calls `useListContext` with the ids it shows. `buttons={false}` keeps only the way back and the place in the
+  list (the ← → keys still move); `swipe` adds a sideways swipe on touch screens, which a site with no buttons passes.
 - The updates page has one name on every site ("What's new"), and its menu item carries `badge` from
   `seenStore.useUnseenCount`. A long sidebar folds its Tools group (`HubMenuGroup fold`).
 - **Languages live in the address.** The default language has no prefix, every other one does (`/ja/units/1`):
