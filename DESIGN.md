@@ -82,7 +82,11 @@ them.
   `SectionTiles`. Every hero and card shows the game's own art: a cutscene first, else the game's key art (event
   banner, stage map), else a unit. Never an empty card or a UI icon as the only picture, never the same picture twice.
   Pictures on the home page are safe for work and come from an allowlist the owner has checked.
-- The shell gets `menu`, so phones open a drawer instead of scrolling the nav row sideways.
+- **Sections live in the sidebar, never in the top bar.** The shell gets `menu` (every page, grouped, each with an
+  `icon`) and `sidebar`. From 768px the rail is always there, only collapsed or expanded: it starts collapsed below
+  1280px, and the reader's own choice then holds at every width. Phones open the same groups from the menu button.
+  A site passes no `nav`, has no CSS for `.hub-bar__nav` or for a second bar row, and lays pages out for a window
+  that is 64px (collapsed) or 232px (expanded) narrower.
 - **The list comes first.** On a list page the first units are on the first screen at 1280px and 390px. A filter
   panel keeps its two or three most used rows open and passes the rest as `FilterPanel more` (one "More filters"
   button that names them and opens itself when a filter inside is set). On phones the panel starts closed

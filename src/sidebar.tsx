@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import type { HubMenuGroup } from './HubBar.js';
 import { NAV_ICONS, NavIcon } from './navIcons.js';
 import { plainLink, type RenderLink } from './page.js';
@@ -13,11 +13,14 @@ export interface HubSidebarLabels {
 
 const DEFAULT_LABELS: HubSidebarLabels = { nav: 'Sections', collapse: 'Collapse sidebar', expand: 'Expand sidebar' };
 
-/** Collapsed or not, kept per browser. One key for every site: a reader who wants icons only wants them everywhere. */
-export const sidebarCollapsed = createSetting<boolean>({
+/**
+ * The reader's choice, kept per browser: collapsed, expanded, or `null` before the first use of the toggle, when the
+ * window's width decides. One key for every site: a reader who wants icons only wants them everywhere.
+ */
+export const sidebarCollapsed = createSetting<boolean | null>({
   key: 'hub.sidebar.collapsed',
-  initial: false,
-  sanitize: (raw) => raw === true,
+  initial: null,
+  sanitize: (raw) => (typeof raw === 'boolean' ? raw : null),
 });
 
 /** Folded groups by their `fold` id, kept per browser. */
@@ -30,19 +33,39 @@ export const sidebarFolded = createSetting<Record<string, true>>({
 });
 
 const COLLAPSED_ATTR = 'data-hub-sidebar';
+/** Narrower windows start with the rail collapsed. */
+const NARROW = '(max-width: 79.99em)';
+
+const isCollapsed = () => sidebarCollapsed.get() ?? Boolean(window.matchMedia?.(NARROW).matches);
+
+function subscribeCollapsed(onChange: () => void) {
+  const update = () => {
+    if (isCollapsed()) document.documentElement.setAttribute(COLLAPSED_ATTR, 'collapsed');
+    else document.documentElement.removeAttribute(COLLAPSED_ATTR);
+    onChange();
+  };
+  const narrow = window.matchMedia?.(NARROW);
+  const unsubscribe = sidebarCollapsed.subscribe(update);
+  narrow?.addEventListener('change', update);
+  update();
+  return () => {
+    unsubscribe();
+    narrow?.removeEventListener('change', update);
+  };
+}
 
 /**
  * Inline this in `<head>` on server-rendered or prerendered sites: it marks `<html>` before the first paint, so a
  * collapsed rail does not paint wide and then shrink when the page hydrates.
  */
-export const sidebarInitScript = `try{var r=JSON.parse(localStorage.getItem('hub.sidebar.collapsed'));if(r===true||(r&&r.data===true))document.documentElement.setAttribute('${COLLAPSED_ATTR}','collapsed')}catch(e){}`;
+export const sidebarInitScript = `(function(){var c=null;try{var r=JSON.parse(localStorage.getItem('hub.sidebar.collapsed'));if(r&&typeof r==='object')r=r.data;if(typeof r==='boolean')c=r}catch(e){}if(c===null)c=!!window.matchMedia&&matchMedia('${NARROW}').matches;if(c)document.documentElement.setAttribute('${COLLAPSED_ATTR}','collapsed')})()`;
 
 const PanelIcon = NAV_ICONS.sidebar;
 
 /**
- * The site's sections as a left rail, from 1280px wide (below that the bar's nav and the phone drawer serve).
- * Uses the same groups as the bar's phone menu. Collapsed, it shows icons only: the names stay in the page for
- * screen readers and show as a tooltip on hover.
+ * The site's sections as a left rail, at every width from 768px (phones have the bar's menu drawer). Uses the same
+ * groups as that drawer. Until the reader uses the toggle it is collapsed below 1280px and expanded from there.
+ * Collapsed, it shows icons only: the names stay in the page for screen readers and show as a tooltip on hover.
  */
 export function HubSidebar({ groups, renderLink = plainLink, labels, className }: {
   groups: HubMenuGroup[];
@@ -51,7 +74,7 @@ export function HubSidebar({ groups, renderLink = plainLink, labels, className }
   className?: string;
 }) {
   const l = { ...DEFAULT_LABELS, ...labels };
-  const [collapsed, setCollapsed] = sidebarCollapsed.use();
+  const collapsed = useSyncExternalStore(subscribeCollapsed, isCollapsed, () => false);
   const [folded, setFolded] = sidebarFolded.use();
   const navId = useId();
   return (
@@ -111,12 +134,7 @@ export function HubSidebar({ groups, renderLink = plainLink, labels, className }
       </nav>
       <div className="hub-sidebar__foot">
         <button type="button" className="hub-sidebar__toggle" aria-controls={navId}
-          title={collapsed ? l.expand : undefined} onClick={() => {
-            const next = !collapsed;
-            setCollapsed(next);
-            if (next) document.documentElement.setAttribute(COLLAPSED_ATTR, 'collapsed');
-            else document.documentElement.removeAttribute(COLLAPSED_ATTR);
-          }}>
+          title={collapsed ? l.expand : undefined} onClick={() => sidebarCollapsed.set(!collapsed)}>
           <span className="hub-sidebar__icon" aria-hidden="true"><PanelIcon /></span>
           <span className="hub-sidebar__label">{collapsed ? l.expand : l.collapse}</span>
         </button>

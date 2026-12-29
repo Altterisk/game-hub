@@ -367,8 +367,9 @@ export interface SiteShellProps {
   /** Rendered between the bar and `<main>` (a phone-only settings row, a global loader). */
   belowBar?: ReactNode;
   /**
-   * From 1280px wide, shows `menu` as a collapsible left rail (with each item's `icon`) instead of the bar's nav row.
-   * Narrower screens keep the bar and the phone drawer. Pass an object to set the rail's labels.
+   * Shows `menu` as a left rail (with each item's `icon`), collapsed or expanded, at every width from 768px; phones
+   * have the menu drawer. `nav` is not rendered then: the bar holds no section links. Pass an object to set the
+   * rail's labels.
    */
   sidebar?: boolean | { labels?: Partial<HubSidebarLabels> };
   /** Quick search in the bar (Ctrl+K, "/"): `load` returns everything searchable, `navigate` is the site's router. */
@@ -437,7 +438,7 @@ export function SiteShell({
         } as CSSProperties} />
       )}
       <a className="hub-skip" href="#hub-main">{skipLabel}</a>
-      <HubBar game={game} nav={nav} actions={barActions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
+      <HubBar game={game} nav={side ? undefined : nav} actions={barActions} logo={logo} renderHomeLink={renderHomeLink} homeHref={homeHref}
         labels={barLabels} menu={menu} renderLink={renderLink}
         search={search && <SiteSearch load={search.load} navigate={search.navigate} labels={search.labels} suggest={search.suggest} />} />
       {belowBar}

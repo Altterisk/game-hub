@@ -371,18 +371,17 @@
   margin: 0 auto;
   padding: 16px var(--hub-gutter) 40px;
 }
-/* Sidebar layout (SiteShell sidebar): from 1280px the sections move from the bar into a left rail.
-   Narrower screens never see it: the bar's nav row and the phone drawer stay as they are. */
+/* Sidebar layout (SiteShell sidebar): the sections are a left rail, collapsed or expanded, at every width above
+   phones, which have the menu drawer. */
 .hub-shell__body { display: flex; flex: 1; align-items: flex-start; }
 .hub-shell__body > .hub-shell__main { flex: 1; min-width: 0; }
 .hub-sidebar { display: none; }
-@media (min-width: 80em) {
+@media (min-width: 768px) {
   /* The rail is fixed to the window's left edge, under the bar, down to the bottom: it never scrolls with the page
      or stops short at the footer. The page and the footer move over by its width. */
   .hub-shell--side { --hub-sidebar-width: 232px; }
   .hub-shell--side:has(.hub-sidebar[data-collapsed="true"]),
   html[data-hub-sidebar="collapsed"] .hub-shell--side { --hub-sidebar-width: 64px; }
-  .hub-shell--side .hub-bar__nav { display: none; }
   .hub-shell--side .hub-shell__body,
   .hub-shell--side .hub-footer { margin-left: var(--hub-sidebar-width); transition: margin-left 0.18s ease; }
   .hub-sidebar {

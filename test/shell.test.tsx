@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary, Gate, NavMenu, NotFound, SiteShell, routerLinks } from '../src/shell';
-import { sidebarInitScript } from '../src/sidebar';
+import { sidebarCollapsed, sidebarInitScript } from '../src/sidebar';
 import { createSetting, saveBlob } from '../src/persist';
 import { LiveBadge, formatRemaining, phaseOf, untilNext, useNow } from '../src/time';
 import { createPlayer } from '../src/audio';
@@ -63,6 +63,52 @@ describe('SiteShell', () => {
     expect(html.getAttribute('data-hub-sidebar')).toBe('collapsed');
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(html.hasAttribute('data-hub-sidebar')).toBe(false);
+  });
+
+  it('starts the sidebar collapsed on a narrow window, follows its width, and keeps the reader\'s choice', () => {
+    const html = document.documentElement;
+    const listeners = new Set<() => void>();
+    const media = {
+      matches: true,
+      addEventListener: (_: string, l: () => void) => { listeners.add(l); },
+      removeEventListener: (_: string, l: () => void) => { listeners.delete(l); },
+    };
+    vi.stubGlobal('matchMedia', () => media);
+    const resize = (narrow: boolean) => act(() => { media.matches = narrow; listeners.forEach((l) => l()); });
+    const runInit = () => { html.removeAttribute('data-hub-sidebar'); new Function(sidebarInitScript)(); };
+    sidebarCollapsed.reset();
+
+    runInit();
+    expect(html.getAttribute('data-hub-sidebar')).toBe('collapsed');
+    const menu = [{ items: [{ href: '/a', label: 'A', icon: 'units' as const }] }];
+    render(<SiteShell game="lo" menu={menu} sidebar><p>page</p></SiteShell>);
+    screen.getByRole('button', { name: 'Expand sidebar' });
+    resize(false);
+    screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(html.hasAttribute('data-hub-sidebar')).toBe(false);
+
+    resize(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    screen.getByRole('button', { name: 'Collapse sidebar' });
+    runInit();
+    expect(html.hasAttribute('data-hub-sidebar')).toBe(false);
+    resize(false);
+    resize(true);
+    screen.getByRole('button', { name: 'Collapse sidebar' });
+
+    cleanup();
+    expect(listeners.size).toBe(0);
+    sidebarCollapsed.reset();
+    vi.unstubAllGlobals();
+  });
+
+  it('renders no section links in the bar when the site has a sidebar', () => {
+    const menu = [{ items: [{ href: '/a', label: 'A', icon: 'units' as const }] }];
+    const nav = <a href="/a">Bar link</a>;
+    const { rerender } = render(<SiteShell game="lo" menu={menu} nav={nav}><p>page</p></SiteShell>);
+    expect(screen.getByText('Bar link')).toBeTruthy();
+    rerender(<SiteShell game="lo" menu={menu} nav={nav} sidebar><p>page</p></SiteShell>);
+    expect(screen.queryByText('Bar link')).toBeNull();
   });
 });
 
